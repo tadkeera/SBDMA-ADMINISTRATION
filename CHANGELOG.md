@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] — 2026-12-02 — Stage 7: Local Users & RBAC
+
+### Added
+- DB: `localUsers` store (DB_VERSION 2, migration createV2), LocalUser type (username unique lowercased, displayName, roleCode, passwordHash SHA-256, isActive, lastLoginAt).
+- Auth: `sha256Hex` (SubtleCrypto + Node), `login`/`logout`/`getCurrentUser`/`requireSessionCapability` with session localStorage, audit login.
+- User service: `createUser`/`updateUser`/`deleteUser`/`listUsers` with username regex, password ≥8, role existence, duplicate, delete-last-user guards.
+- Seed: roles from canonical ROLES (11) + 3 default users admin/inspector/lab (Admin1234).
+- UI: `/login` (demo alert), `/users` (CRUD, matrix RBAC, admin gate), `AuthContext`, `AppShell` header user chip + navUsers.
+- i18n: navUsers + usersTitle etc., tests 5 new stage7 (unique, validation, login/isActive, delete guard, RBAC matrix) — total 82 passing.
+
+### Notes
+- Local-only auth, not secure. IndexedDB single-device.
+
 ## [0.6.0] — 2026-12-02 — Stage 6: Reports & Analytics (Local-Only)
 
 ### Added

@@ -7,12 +7,8 @@ import { DB_NAME, DB_VERSION, STORES } from './constants';
  */
 
 export function applyMigrations(db: IDBDatabase, oldVersion: number, newVersion: number): void {
-  // v1 — initial
-  if (oldVersion < 1 && newVersion >= 1) {
-    createV1(db);
-  }
-  // v2+ example placeholder (keep for future)
-  // if (oldVersion < 2 && newVersion >= 2) { ... }
+  if (oldVersion < 1 && newVersion >= 1) createV1(db);
+  if (oldVersion < 2 && newVersion >= 2) createV2(db);
 }
 
 function createV1(db: IDBDatabase): void {
@@ -173,6 +169,15 @@ function createV1(db: IDBDatabase): void {
   if (!db.objectStoreNames.contains(STORES.localRoles)) {
     const o = db.createObjectStore(STORES.localRoles, { keyPath: 'id' });
     o.createIndex('roleCode', 'roleCode', { unique: true });
+  }
+}
+
+function createV2(db: IDBDatabase): void {
+  if (!db.objectStoreNames.contains(STORES.localUsers)) {
+    const o = db.createObjectStore(STORES.localUsers, { keyPath: 'id' });
+    o.createIndex('username', 'username', { unique: true });
+    o.createIndex('roleCode', 'roleCode', { unique: false });
+    o.createIndex('isActive', 'isActive', { unique: false });
   }
 }
 

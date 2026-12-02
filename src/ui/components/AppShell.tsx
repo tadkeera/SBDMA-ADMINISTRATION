@@ -1,16 +1,17 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Layout, Menu, Badge, Avatar, Input, Drawer, Button, Tooltip, theme } from 'antd';
+import { Layout, Menu, Badge, Avatar, Input, Drawer, Button, Tooltip, Tag, theme } from 'antd';
 import {
   DashboardOutlined, FileTextOutlined, ExperimentOutlined, LockOutlined,
   SafetyCertificateOutlined, BarChartOutlined, SettingOutlined, MenuOutlined,
-  BellOutlined, SearchOutlined, InboxOutlined, WifiOutlined,
+  BellOutlined, SearchOutlined, InboxOutlined, WifiOutlined, TeamOutlined, LoginOutlined, LogoutOutlined,
 } from '@ant-design/icons';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale } from '@/i18n/useLocale';
 import { OfflineIndicator } from './OfflineIndicator';
 import { LocaleSwitcher } from './LocaleSwitcher';
+import { useAuth } from '@/lib/context/AuthContext';
 import { tokens } from '../theme/tokens';
 
 const { Header, Sider, Content } = Layout;
@@ -23,6 +24,7 @@ function navItems(t: (k: string) => string) {
     { key: '/quarantine', icon: <LockOutlined />, label: t('navQuarantine') },
     { key: '/clearance', icon: <SafetyCertificateOutlined />, label: t('navClearance') },
     { key: '/reports', icon: <BarChartOutlined />, label: t('navReports') },
+    { key: '/users', icon: <TeamOutlined />, label: t('navUsers') },
     { key: '/offline', icon: <WifiOutlined />, label: t('navOffline') },
     { key: '/settings', icon: <SettingOutlined />, label: t('navSettings') },
   ];
@@ -30,6 +32,7 @@ function navItems(t: (k: string) => string) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { t, locale } = useLocale();
+  const { user, logout } = useAuth();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -152,12 +155,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
             <OfflineIndicator />
             <LocaleSwitcher />
-            <Tooltip title="الإشعارات">
-              <Badge count={3} size="small">
-                <Button type="text" icon={<BellOutlined />} shape="circle" />
-              </Badge>
-            </Tooltip>
-            <Avatar style={{ background: tokens.color.primary }} size={36}>م</Avatar>
+            {user ? (
+              <>
+                <Tooltip title={`${user.displayName} — ${user.roleCode}`}>
+                  <Tag color="processing" style={{ margin: 0 }}>{user.username} • {user.roleCode}</Tag>
+                </Tooltip>
+                <Tooltip title="تسجيل خروج"><Button type="text" icon={<LogoutOutlined />} shape="circle" onClick={logout} /></Tooltip>
+                <Avatar style={{ background: tokens.color.success }} size={32}>{user.displayName.slice(0,1)}</Avatar>
+              </>
+            ) : (
+              <>
+                <Tag>زائر</Tag>
+                <Link href="/login"><Button type="primary" size="small" icon={<LoginOutlined />}>دخول</Button></Link>
+                <Avatar style={{ background: tokens.color.textMuted }} size={32}>؟</Avatar>
+              </>
+            )}
           </div>
         </Header>
         <Content

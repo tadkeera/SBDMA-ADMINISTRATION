@@ -5,7 +5,8 @@
 import { repos } from './repositories';
 import { withTransaction } from './indexedDb';
 import { STORES } from './constants';
-import type { Shipment, Product, Batch, LocalRole, ShipmentDocument, ShipmentInvoice } from './types';
+import type { Shipment, Product, Batch, LocalRole, ShipmentDocument, ShipmentInvoice, LocalUser } from './types';
+import { ROLES } from '@/lib/domain/permissions';
 
 const now = () => new Date().toISOString();
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -18,12 +19,12 @@ export async function seedIfEmpty(): Promise<{ seeded: boolean }> {
 }
 
 export async function seedSynthetic(): Promise<void> {
-  const roles: LocalRole[] = [
-    { id: uid(), roleCode: 'CONTROL_DUTY_OFFICER', labelAr: 'ضابط مناوبة الرقابة', labelEn: 'Control Duty Officer', capabilities: ['documents:verify', 'shipments:create'], createdAt: now(), updatedAt: now() },
-    { id: uid(), roleCode: 'CONTROL_INSPECTOR', labelAr: 'مفتش رقابة', labelEn: 'Control Inspector', capabilities: ['inspection:create', 'samples:create'], createdAt: now(), updatedAt: now() },
-    { id: uid(), roleCode: 'LAB_STAFF', labelAr: 'موظف مختبر', labelEn: 'Lab Staff', capabilities: ['lab:report'], createdAt: now(), updatedAt: now() },
-    { id: uid(), roleCode: 'CONTROL_DIRECTOR', labelAr: 'مدير الرقابة', labelEn: 'Control Director', capabilities: ['clearance:sign', 'quarantine:release'], createdAt: now(), updatedAt: now() },
-    { id: uid(), roleCode: 'DIRECTOR_GENERAL', labelAr: 'المدير العام', labelEn: 'Director General', capabilities: ['clearance:approve', 'case:close'], createdAt: now(), updatedAt: now() },
+  const roles: LocalRole[] = ROLES.map((r) => ({ id: uid(), roleCode: r.code, labelAr: r.labelAr, labelEn: r.labelEn, capabilities: r.capabilities as string[], createdAt: now(), updatedAt: now() }));
+  const adminHash = '60fe74406e7f353ed979f350f2fbb6a2e8690a5fa7d1b0c32983d1d8b3f95f67'; // SHA256 Admin1234
+  const users: LocalUser[] = [
+    { id: uid(), username: 'admin', displayName: 'مسؤول النظام', roleCode: 'ADMIN', passwordHash: adminHash, isActive: true, createdAt: now(), updatedAt: now() },
+    { id: uid(), username: 'inspector', displayName: 'مفتش رقابة', roleCode: 'CONTROL_INSPECTOR', passwordHash: adminHash, isActive: true, createdAt: now(), updatedAt: now() },
+    { id: uid(), username: 'lab', displayName: 'موظف مختبر', roleCode: 'LAB_STAFF', passwordHash: adminHash, isActive: true, createdAt: now(), updatedAt: now() },
   ];
 
   const s1: Shipment = {
@@ -56,7 +57,7 @@ export async function seedSynthetic(): Promise<void> {
     }
   }
 
-  await withTransaction([STORES.localRoles, STORES.shipments, STORES.products, STORES.batches, STORES.invoices, STORES.documents], 'readwrite', async (tx) => {
+  await withTransaction([STORES.localRoles, STORES.localUsers, STORES.shipments, STORES.products, STORES.batches, STORES.invoices, STORES.documents], 'readwrite', async (tx) => {
     const put = async (store: string, val: unknown) => {
       await new Promise<void>((res, rej) => {
         const r = tx.objectStore(store).put(val);
@@ -65,6 +66,7 @@ export async function seedSynthetic(): Promise<void> {
       });
     };
     for (const r of roles) await put(STORES.localRoles, r);
+    for (const u of users) await put(STORES.localUsers, u);
     for (const s of [s1, s2, s3]) await put(STORES.shipments, s);
     for (const p of [p1, p2, p3]) await put(STORES.products, p);
     for (const b of [b1, b2, b3, b4]) await put(STORES.batches, b);

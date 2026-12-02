@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { LocaleProvider } from '@/i18n/useLocale';
 import { AntdProvider } from '@/ui/theme/AntdProvider';
+import { AuthProvider } from '@/lib/context/AuthContext';
 import { AppShell } from '@/ui/components/AppShell';
 
 export const metadata: Metadata = {
@@ -33,7 +34,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning>
         <LocaleProvider>
           <AntdProvider>
-            <AppShell>{children}</AppShell>
+            <AuthProvider>
+              <AppShell>{children}</AppShell>
+            </AuthProvider>
           </AntdProvider>
         </LocaleProvider>
         {/* SW registration — no blocking */}

@@ -8,7 +8,7 @@ import type {
   DocumentReceipt, HandoverRecord, Inspection, InspectionFinding,
   Sample, SampleTransfer, LabReport, LabResultVersion, TemperatureRecord,
   QuarantineCase, QuarantineSeal, QuarantineVisit, ClearanceMemo,
-  Approval, RegulatoryDecision, AuditEvent, AppSettings, LocalRole,
+  Approval, RegulatoryDecision, AuditEvent, AppSettings, LocalRole, LocalUser,
 } from '../types';
 
 export const repos = {
@@ -35,6 +35,7 @@ export const repos = {
   auditEvents: new BaseRepository<AuditEvent>(STORES.auditEvents),
   appSettings: new BaseRepository<AppSettings & { key: string }>(STORES.appSettings),
   localRoles: new BaseRepository<LocalRole>(STORES.localRoles),
+  localUsers: new BaseRepository<LocalUser>(STORES.localUsers),
 } as const;
 
 export type Repos = typeof repos;
