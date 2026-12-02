@@ -7,10 +7,11 @@ import {
   BellOutlined, SearchOutlined, InboxOutlined, WifiOutlined, TeamOutlined, LoginOutlined, LogoutOutlined,
 } from '@ant-design/icons';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@/i18n/useLocale';
 import { OfflineIndicator } from './OfflineIndicator';
 import { LocaleSwitcher } from './LocaleSwitcher';
+import { NotificationsBell } from './NotificationsBell';
 import { useAuth } from '@/lib/context/AuthContext';
 import { tokens } from '../theme/tokens';
 
@@ -34,6 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t, locale } = useLocale();
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -71,6 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         selectedKeys={[selectedKey]}
         items={navItems(t as unknown as (k: string) => string)}
         onClick={({ key }) => {
+          router.push(key);
           if (isMobile) setMobileOpen(false);
         }}
         style={{ background: tokens.color.sidebar, border: 'none', marginTop: 12 }}
@@ -150,10 +153,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               placeholder={t('searchPlaceholder')}
               allowClear
               style={{ maxWidth: 380, borderRadius: 999, background: tokens.color.bg }}
+              onPressEnter={(e) => {
+                const val = (e.target as HTMLInputElement).value.trim();
+                if (val) router.push(`/shipments?search=${encodeURIComponent(val)}`);
+                else router.push('/shipments');
+              }}
             />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
             <OfflineIndicator />
+            <NotificationsBell />
             <LocaleSwitcher />
             {user ? (
               <>

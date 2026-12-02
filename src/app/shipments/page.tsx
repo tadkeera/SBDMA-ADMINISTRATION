@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { Card, Table, Input, Typography, Button, Space, Alert, Spin, Tag, Modal, message } from 'antd';
 import { SearchOutlined, PlusOutlined, InboxOutlined, ReloadOutlined, EyeOutlined } from '@ant-design/icons';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useLocale } from '@/i18n/useLocale';
 import { getAllShipmentsWithCounts, createShipment } from '@/lib/services/shipmentService';
 import { StateTag } from '@/ui/components/StateTag';
@@ -15,12 +16,13 @@ import { seedIfEmpty } from '@/lib/db/seed';
 
 const { Title, Text } = Typography;
 
-export default function ShipmentsPage() {
+function ShipmentsContent() {
   const { t, locale } = useLocale();
+  const searchParams = useSearchParams();
   const [msgApi, ctx] = message.useMessage();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(searchParams.get('search') || '');
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [createOpen, setCreateOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -38,6 +40,7 @@ export default function ShipmentsPage() {
   };
 
   useEffect(() => { load(); }, []);
+  useEffect(() => { const s = searchParams.get('search'); if (s) setQ(s); }, [searchParams]);
 
   const filtered = rows.filter((r) => {
     if (statusFilter && r.status !== statusFilter) return false;
@@ -123,5 +126,13 @@ export default function ShipmentsPage() {
         <ShipmentForm onSubmit={handleCreate} onCancel={() => setCreateOpen(false)} submitting={submitting} />
       </Modal>
     </div>
+  );
+}
+
+export default function ShipmentsPage() {
+  return (
+    <Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}><Spin /></div>}>
+      <ShipmentsContent />
+    </Suspense>
   );
 }
