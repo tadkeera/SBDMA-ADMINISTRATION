@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] — 2026-12-02 — Stage 6: Reports & Analytics (Local-Only)
+
+### Added
+- Report service `getReportBundle(filters)` — local IndexedDB aggregation, date/status/full-text filters, KPIs (shipments/quarantined/expired/expiring/closed/excursions/labRejected), breakdowns (byStatus/batchStatus/quarantineSource/labResult/memoType), tables.
+- Reports page `/reports` — filters (from/to/status/query), KPI grid (8 cards), breakdown bars via `SimpleBar`, detailed tables (shipments/batches/memos), local-only disclaimer.
+- Exporters `exportReportExcel` (5-sheet xlsx: Summary + Shipments + Batches + Quarantine + Clearance) + `exportReportPdf` (jspdf + autotable, KPI + shipments).
+- i18n: 15+ new keys (Stage 6 ar/en), dependencies `xlsx`/`jspdf`/`jspdf-autotable`.
+- Tests: 4 new stage6 tests (aggregation, query/status filter, date filter, local-only no external) — total 77 passing.
+
+### Notes
+- Reports are fully offline — no server upload. Excel/PDF generated in browser.
+- Future: code-split heavy export libs to reduce `/reports` 239kB.
+
 ## [0.5.0] — 2026-12-02 — Stage 5: Quarantine, Clearance, Expiry & Closure
 
 ### Added
