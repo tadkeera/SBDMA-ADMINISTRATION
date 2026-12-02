@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] — 2026-12-02 — Stage 4: Inspection, Sampling, Laboratory & Cold Chain
+
+### Added
+- Validators: inspection, finding, sample, transfer, labReport, labVersion, temperatureRecord schemas.
+- State machines: sample transitions, hasRequiredSamples, computeExcursion (product-specific).
+- Services: inspectionService (inspections/findings/samples/transfers atomic, 1-per-batch, coverage), labService (lab reports + immutable versions, lab-only retest, cold-chain with product-specific excursion detection).
+- Shipment detail: 4 new tabs — Inspections (with findings expandable), Samples (coverage %, transfers), Lab Reports (with version history expandable, retest lab-only), Cold Chain (logger, readings, excursion auto-detection, review).
+- Lab page: aggregated reports with filter/stats.
+- i18n: 30+ new keys (Stage 4).
+- Tests: 13 new stage4 tests (inspection, per-batch sampling, coverage, transfers, lab immutable versions, lab-only retest, cold-chain product-specific, atomicity) — total 59 passing.
+
+### Notes
+- Lab retest authority exclusively with Laboratory roles — enforced.
+- Historical lab versions immutable — append-only.
+- Temperature limits product-specific — no global threshold.
+- Local-only, synthetic data only.
+
 ## [0.3.0] — 2026-12-02 — Stage 3: Core Domain & Shipment Management
 
 ### Added

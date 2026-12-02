@@ -67,6 +67,20 @@ export function canTransitionClearance(from: ClearanceMemoStatus, to: ClearanceM
   return (CLEARANCE_TRANSITIONS[from] ?? []).includes(to);
 }
 
+// ── Sample ─────────────────────────────
+export type SampleStatus = 'COLLECTED' | 'TRANSFERRED' | 'IN_LAB' | 'REPORTED' | 'RETEST';
+const SAMPLE_TRANSITIONS: Record<SampleStatus, SampleStatus[]> = {
+  COLLECTED: ['TRANSFERRED'],
+  TRANSFERRED: ['IN_LAB'],
+  IN_LAB: ['REPORTED', 'RETEST'],
+  REPORTED: ['RETEST'],
+  RETEST: ['IN_LAB', 'REPORTED'],
+};
+
+export function canTransitionSample(from: SampleStatus, to: SampleStatus): boolean {
+  return (SAMPLE_TRANSITIONS[from] ?? []).includes(to);
+}
+
 // ── Business invariants (enforced in service layer) ─────────────────
 /** Invariant helpers — return error message if violated, else null */
 export function invariantQuarantineFullQuantity(orderedQty: number, batchQty: number, source: string): string | null {
@@ -99,4 +113,15 @@ export function oneMonthExpiry(issueDateIso: string): string {
 export function isExpired(expiryIso: string | undefined, nowIso = new Date().toISOString()): boolean {
   if (!expiryIso) return false;
   return new Date(expiryIso).getTime() < new Date(nowIso).getTime();
+}
+
+/** Check if a batch has required sample coverage */
+export function hasRequiredSamples(batches: { id: string }[], samples: { batchId: string }[]): boolean {
+  if (batches.length === 0) return true;
+  return batches.every((b) => samples.some((s) => s.batchId === b.id));
+}
+
+export function computeExcursion(readings: { tempC: number }[], min?: number, max?: number): boolean {
+  if (min == null && max == null) return false;
+  return readings.some((r) => (min != null && r.tempC < min) || (max != null && r.tempC > max));
 }
