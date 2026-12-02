@@ -1,9 +1,9 @@
 /**
- * IndexedDB constants — Stage 5 Review & Viewer
+ * IndexedDB constants — Stage 6 Transit Ledger
  * Centralized DB name/version/stores. Never scatter.
  */
 export const DB_NAME = 'sbdma-ports-clearance-db';
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 
 /** All object stores — must stay in sync with migrations.ts */
 export const STORES = {
@@ -42,6 +42,14 @@ export const STORES = {
   // Review & Optimization (Stage 4)
   sectionReviews: 'sectionReviews',
   fileDerivatives: 'fileDerivatives',
+  // Transit & Batch Ledger (Stage 5)
+  governorates: 'governorates',
+  warehouses: 'warehouses',
+  transportRequests: 'transportRequests',
+  transportRequestLines: 'transportRequestLines',
+  batchLedgerEntries: 'batchLedgerEntries',
+  batchReservations: 'batchReservations',
+  batchBalanceProjections: 'batchBalanceProjections',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];

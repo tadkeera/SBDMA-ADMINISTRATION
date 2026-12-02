@@ -572,3 +572,110 @@ export interface FileDerivative extends BaseEntity {
   createdByRole?: string;
 }
 
+// ── Transit & Batch Ledger (Stage 5) ─────
+
+export interface Governorate extends BaseEntity {
+  code: string; // unique e.g. ADEN
+  nameAr: string;
+  nameEn?: string;
+  isActive: boolean;
+}
+
+export interface Warehouse extends BaseEntity {
+  code: string; // unique
+  nameAr: string;
+  nameEn?: string;
+  governorateId: EntityId;
+  isActive: boolean;
+  authorizedProductIds?: EntityId[]; // empty = all
+}
+
+export type TransportRequestStatus = 'DRAFT' | 'SUBMITTED' | 'UNDER_VALIDATION' | 'AWAITING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'RETURNED_FOR_CORRECTION' | 'QUANTITY_RESERVED' | 'CANCELLED' | 'EXPIRED';
+
+export interface TransportRequest extends BaseEntity {
+  requestNumber: string; // unique business key
+  sourceGovernorateId: EntityId;
+  destinationGovernorateId: EntityId;
+  sourceWarehouseId: EntityId;
+  receivingWarehouseId: EntityId;
+  requestDate: IsoDateTime;
+  intendedMovementDate?: IsoDateTime;
+  purpose?: string;
+  shipmentId?: EntityId;
+  finalReleaseReference?: string;
+  requestingEmployee?: string;
+  specialHandling?: string;
+  status: TransportRequestStatus;
+  idempotencyKey?: string;
+  reservationExpiryAt?: IsoDateTime;
+  notes?: string;
+}
+
+export interface TransportRequestLine extends BaseEntity {
+  requestId: EntityId;
+  productId: EntityId;
+  batchId: EntityId;
+  requestedQuantity: number; // integer base units — never float
+  unit: string;
+  packageCount?: number;
+  packageType?: string;
+  // validation snapshot
+  validationStatus?: 'Valid' | 'Invalid' | 'Insufficient_Balance' | 'Expired' | 'Restricted' | 'NoFinalRelease' | 'DestinationAuthIssue' | 'RequiresManualReview';
+  validationDetails?: string;
+}
+
+export type LedgerEntryType = 'FINAL_RELEASE' | 'LAB_SAMPLE' | 'DESTROYED' | 'RE_EXPORTED' | 'DISPATCHED' | 'RECEIPT' | 'RESERVATION' | 'RESERVATION_RELEASE' | 'REVERSAL';
+
+export interface BatchLedgerEntry extends BaseEntity {
+  batchId: EntityId;
+  productId: EntityId;
+  shipmentId?: EntityId;
+  warehouseId?: EntityId; // source or dest depending on type
+  entryType: LedgerEntryType;
+  quantityDelta: number; // integer base units, signed: + for credit, - for debit
+  referenceId?: EntityId; // request/ permit / movement id
+  idempotencyKey: string; // unique per operation — prevents duplicate posting
+  actorRole?: string;
+  occurredAt: IsoDateTime;
+  prevHash?: string; // hash-chain for integrity (simple sha256 of prev entry)
+  hash?: string;
+  reversalOfEntryId?: string; // if REVERSAL, link to original
+  notes?: string;
+}
+
+export interface BatchReservation extends BaseEntity {
+  batchId: EntityId;
+  productId: EntityId;
+  requestId: EntityId;
+  lineId: EntityId;
+  quantityReserved: number; // integer base units
+  quantityDispatched?: number;
+  status: 'ACTIVE' | 'RELEASED' | 'DISPATCHED' | 'EXPIRED' | 'CANCELLED';
+  reservedAt: IsoDateTime;
+  expiresAt?: IsoDateTime;
+  idempotencyKey: string;
+}
+
+export interface BatchBalanceProjection extends BaseEntity {
+  batchId: EntityId;
+  productId: EntityId;
+  shipmentId?: EntityId;
+  // Baseline B4
+  finalReleased: number;
+  labSamples: number;
+  destroyed: number;
+  reExported: number;
+  netEligible: number;
+  // Dynamics
+  previouslyDispatched: number;
+  activeReserved: number;
+  availableToReserve: number;
+  availableToDispatch: number; // = activeReserved that hasn't been dispatched? For now same as activeReserved
+  inTransit: number;
+  received: number;
+  restrictedHeld: number;
+  // meta
+  lastRebuiltAt: IsoDateTime;
+  ledgerHash?: string;
+}
+
