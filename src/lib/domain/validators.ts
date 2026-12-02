@@ -94,6 +94,97 @@ export const receiptSchema = z.object({
   updatedAt: z.string(),
 });
 
+export const inspectionSchema = z.object({
+  id: z.string().min(1),
+  shipmentId: z.string().min(1),
+  batchId: z.string().optional(),
+  inspectorRole: z.string().min(1),
+  inspectedAt: z.string(),
+  portLocation: z.string().max(120).optional(),
+  summary: z.string().max(1000).optional(),
+  hasViolation: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const inspectionFindingSchema = z.object({
+  id: z.string().min(1),
+  inspectionId: z.string().min(1),
+  batchId: z.string().optional(),
+  severity: z.enum(['LOW','MEDIUM','HIGH','CRITICAL']),
+  descriptionAr: z.string().min(3).max(1000),
+  evidenceRef: z.string().max(200).optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const sampleSchema = z.object({
+  id: z.string().min(1),
+  shipmentId: z.string().min(1),
+  batchId: z.string().min(1),
+  productId: z.string().min(1),
+  sampleCode: z.string().min(3).max(40),
+  status: z.enum(['COLLECTED','TRANSFERRED','IN_LAB','REPORTED','RETEST']),
+  collectedAt: z.string(),
+  collectedByRole: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const sampleTransferSchema = z.object({
+  id: z.string().min(1),
+  sampleId: z.string().min(1),
+  transferredAt: z.string(),
+  fromRole: z.string().optional(),
+  toDept: z.string().min(1).max(60),
+  notes: z.string().max(500).optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const labReportSchema = z.object({
+  id: z.string().min(1),
+  shipmentId: z.string().min(1),
+  batchId: z.string().min(1),
+  sampleId: z.string().min(1),
+  reportNumber: z.string().min(2).max(40),
+  issuedAt: z.string(),
+  issuedByRole: z.string().min(1),
+  overallResult: z.enum(['ACCEPTED','REJECTED','CONDITIONAL','PENDING']),
+  currentVersion: z.number().int().min(1),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const labResultVersionSchema = z.object({
+  id: z.string().min(1),
+  labReportId: z.string().min(1),
+  batchId: z.string().min(1),
+  version: z.number().int().min(1),
+  issuedAt: z.string(),
+  result: z.enum(['ACCEPTED','REJECTED','CONDITIONAL']),
+  detailsAr: z.string().max(2000).optional(),
+  retestReason: z.string().max(500).optional(),
+  decidedByRole: z.string().min(1),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const temperatureRecordSchema = z.object({
+  id: z.string().min(1),
+  shipmentId: z.string().min(1),
+  batchId: z.string().optional(),
+  productId: z.string().optional(),
+  recordedAt: z.string(),
+  loggerId: z.string().max(40).optional(),
+  readings: z.array(z.object({ at: z.string(), tempC: z.number().min(-80).max(80) })).min(1).max(500),
+  excursionDetected: z.boolean(),
+  reportRef: z.string().max(200).optional(),
+  reviewedByRole: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
 export const fileUploadSchema = z.object({
   name: z.string().min(1).max(255),
   type: z.string().min(1),
