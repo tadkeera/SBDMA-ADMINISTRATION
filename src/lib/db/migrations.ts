@@ -13,6 +13,7 @@ export function applyMigrations(db: IDBDatabase, oldVersion: number, newVersion:
   if (oldVersion < 4 && newVersion >= 4) createV4(db);
   if (oldVersion < 5 && newVersion >= 5) createV5(db);
   if (oldVersion < 6 && newVersion >= 6) createV6(db);
+  if (oldVersion < 7 && newVersion >= 7) createV7(db);
 }
 
 function createV1(db: IDBDatabase): void {
@@ -294,6 +295,75 @@ function createV6(db: IDBDatabase): void {
     const o = db.createObjectStore(STORES.batchBalanceProjections, { keyPath: 'id' });
     o.createIndex('batchId', 'batchId', { unique: true });
     o.createIndex('productId', 'productId', { unique: false });
+  }
+}
+
+function createV7(db: IDBDatabase): void {
+  if (!db.objectStoreNames.contains(STORES.transportPermits)) {
+    const o = db.createObjectStore(STORES.transportPermits, { keyPath: 'id' });
+    o.createIndex('permitNumber', 'permitNumber', { unique: true });
+    o.createIndex('requestId', 'requestId', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
+    o.createIndex('verificationToken', 'verificationToken', { unique: true });
+  }
+  if (!db.objectStoreNames.contains(STORES.permitAllocations)) {
+    const o = db.createObjectStore(STORES.permitAllocations, { keyPath: 'id' });
+    o.createIndex('permitId', 'permitId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportVehicles)) {
+    const o = db.createObjectStore(STORES.transportVehicles, { keyPath: 'id' });
+    o.createIndex('plateNumber', 'plateNumber', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.vehicleInspections)) {
+    const o = db.createObjectStore(STORES.vehicleInspections, { keyPath: 'id' });
+    o.createIndex('vehicleId', 'vehicleId', { unique: false });
+    o.createIndex('permitId', 'permitId', { unique: false });
+    o.createIndex('result', 'result', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportMovements)) {
+    const o = db.createObjectStore(STORES.transportMovements, { keyPath: 'id' });
+    o.createIndex('permitId', 'permitId', { unique: false });
+    o.createIndex('requestId', 'requestId', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
+    o.createIndex('idempotencyKey', 'idempotencyKey', { unique: true });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportMovementLines)) {
+    const o = db.createObjectStore(STORES.transportMovementLines, { keyPath: 'id' });
+    o.createIndex('movementId', 'movementId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportRoutes)) {
+    const o = db.createObjectStore(STORES.transportRoutes, { keyPath: 'id' });
+    o.createIndex('sourceGovernorateId', 'sourceGovernorateId', { unique: false });
+    o.createIndex('isActive', 'isActive', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportCheckpoints)) {
+    const o = db.createObjectStore(STORES.transportCheckpoints, { keyPath: 'id' });
+    o.createIndex('routeId', 'routeId', { unique: false });
+    o.createIndex('orderIndex', 'orderIndex', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.checkpointEvents)) {
+    const o = db.createObjectStore(STORES.checkpointEvents, { keyPath: 'id' });
+    o.createIndex('permitId', 'permitId', { unique: false });
+    o.createIndex('checkpointId', 'checkpointId', { unique: false });
+    o.createIndex('idempotencyKey', 'idempotencyKey', { unique: true });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportReceipts)) {
+    const o = db.createObjectStore(STORES.transportReceipts, { keyPath: 'id' });
+    o.createIndex('permitId', 'permitId', { unique: false });
+    o.createIndex('movementId', 'movementId', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportReceiptLines)) {
+    const o = db.createObjectStore(STORES.transportReceiptLines, { keyPath: 'id' });
+    o.createIndex('receiptId', 'receiptId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportIncidents)) {
+    const o = db.createObjectStore(STORES.transportIncidents, { keyPath: 'id' });
+    o.createIndex('permitId', 'permitId', { unique: false });
+    o.createIndex('movementId', 'movementId', { unique: false });
   }
 }
 

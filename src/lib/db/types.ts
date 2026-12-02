@@ -679,3 +679,175 @@ export interface BatchBalanceProjection extends BaseEntity {
   ledgerHash?: string;
 }
 
+// ── QR Permits & Physical Execution (Stage 6) ─
+
+export type PermitStatus = 'ISSUED' | 'PARTIALLY_EXECUTED' | 'FULLY_EXECUTED' | 'CLOSED' | 'CANCELLED' | 'REVOKED' | 'EXPIRED';
+export type MovementStatus = 'NOT_DISPATCHED' | 'DISPATCHED' | 'IN_TRANSIT' | 'ARRIVED' | 'RECEIPT_PENDING' | 'PARTIALLY_RECEIVED' | 'RECEIVED_CONFIRMED' | 'COMPLETED' | 'RETURNED' | 'SUSPENDED';
+
+export interface TransportPermit extends BaseEntity {
+  permitNumber: string; // unique
+  requestId: EntityId;
+  verificationToken: string; // CSRNG 256-bit base64url
+  hmacSignature: string; // HMAC-SHA256 for integrity (device-local disclosure)
+  status: PermitStatus;
+  issuedAt: IsoDateTime;
+  validFrom: IsoDateTime;
+  expiryAt?: IsoDateTime;
+  issuedByRole?: string;
+  carrier?: string;
+  vehiclePlate?: string;
+  driverName?: string;
+  notes?: string;
+}
+
+export interface PermitAllocation extends BaseEntity {
+  permitId: EntityId;
+  requestId: EntityId;
+  lineId: EntityId;
+  productId: EntityId;
+  batchId: EntityId;
+  authorizedQuantity: number; // integer base units
+  dispatchedQuantity: number;
+  remainingQuantity: number;
+  unit: string;
+}
+
+export interface TransportVehicle extends BaseEntity {
+  carrier?: string;
+  driverName?: string;
+  driverContact?: string;
+  vehicleType?: string;
+  plateNumber: string;
+  containerId?: string;
+  notes?: string;
+}
+
+export interface VehicleInspection extends BaseEntity {
+  vehicleId: EntityId;
+  permitId?: EntityId;
+  movementId?: EntityId;
+  checklist?: Record<string, boolean | string>;
+  result: 'PASSED' | 'FAILED' | 'CONDITIONAL' | 'REQUIRES_REINSPECTION';
+  inspectorRole?: string;
+  inspectedAt: IsoDateTime;
+  cleanliness?: string;
+  contaminationProtection?: string;
+  suitability?: string;
+  refrigerationEquipment?: string;
+  loggerId?: string;
+  sealNumber?: string;
+  sealCondition?: string;
+  comments?: string;
+  photos?: string[]; // data URLs (local)
+}
+
+export interface TransportMovement extends BaseEntity {
+  permitId: EntityId;
+  requestId: EntityId;
+  routeId?: EntityId;
+  status: MovementStatus;
+  dispatchedAt?: IsoDateTime;
+  dispatchedByRole?: string;
+  vehicleId?: EntityId;
+  driverName?: string;
+  sealNumber?: string;
+  evidence?: string;
+  idempotencyKey: string;
+  // revalidation snapshot
+  revalidatedAt?: IsoDateTime;
+}
+
+export interface TransportMovementLine extends BaseEntity {
+  movementId: EntityId;
+  permitId: EntityId;
+  allocationId: EntityId;
+  productId: EntityId;
+  batchId: EntityId;
+  dispatchedQuantity: number; // integer
+  unit: string;
+  notes?: string;
+}
+
+export interface TransportRoute extends BaseEntity {
+  sourceGovernorateId: EntityId;
+  destinationGovernorateId: EntityId;
+  nameAr: string;
+  nameEn?: string;
+  isActive: boolean;
+  // checkpoints are separate store, ordered via index
+}
+
+export interface TransportCheckpoint extends BaseEntity {
+  routeId: EntityId;
+  nameAr: string;
+  nameEn?: string;
+  orderIndex: number;
+  isActive: boolean;
+  location?: string;
+}
+
+export interface CheckpointEvent extends BaseEntity {
+  permitId: EntityId;
+  movementId?: EntityId;
+  checkpointId: EntityId;
+  scannedAt: IsoDateTime;
+  verifyingOfficerRole?: string;
+  verificationResult: 'PASSED' | 'FAILED' | 'FLAGGED';
+  vehiclePlateMatch?: boolean;
+  driverMatch?: boolean;
+  sealCondition?: string;
+  quantityChecked?: boolean;
+  notes?: string;
+  evidence?: string;
+  idempotencyKey: string; // prevents duplicate ledger posting on re-scan
+  isLocallyCaptured?: boolean; // offline vs authoritative
+}
+
+export interface TransportReceipt extends BaseEntity {
+  permitId: EntityId;
+  movementId: EntityId;
+  destinationWarehouseId: EntityId;
+  arrivalAt: IsoDateTime;
+  receivedByRole?: string;
+  status: 'PENDING_VERIFICATION' | 'PARTIALLY_RECEIVED' | 'RECEIVED_CONFIRMED' | 'DISCREPANCY' | 'REFUSED';
+  notes?: string;
+}
+
+export interface TransportReceiptLine extends BaseEntity {
+  receiptId: EntityId;
+  productId: EntityId;
+  batchId: EntityId;
+  allocationId?: EntityId;
+  expectedQuantity: number;
+  receivedQuantity: number;
+  variance?: number; // received - expected
+  condition?: string;
+  sealMismatch?: boolean;
+  temperatureExcursion?: boolean;
+  notes?: string;
+}
+
+export interface TransportIncident extends BaseEntity {
+  permitId?: EntityId;
+  movementId?: EntityId;
+  receiptId?: EntityId;
+  incidentType: 'SHORTAGE' | 'EXCESS' | 'DAMAGE' | 'WRONG_BATCH' | 'SEAL_MISMATCH' | 'TEMPERATURE_EXCURSION' | 'DELAY' | 'VEHICLE_FAILURE' | 'OTHER';
+  description: string;
+  severity?: 'LOW' | 'MEDIUM' | 'HIGH';
+  reportedByRole?: string;
+  reportedAt: IsoDateTime;
+  evidence?: string;
+}
+
+export interface TransportTemperatureRecord extends BaseEntity {
+  movementId?: EntityId;
+  batchId?: EntityId;
+  productId?: EntityId;
+  loggerId: string;
+  recordedAt: IsoDateTime;
+  temperatureC: number;
+  excursion?: boolean;
+  reviewedByRole?: string;
+  notes?: string;
+}
+

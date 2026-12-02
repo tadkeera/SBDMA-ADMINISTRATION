@@ -1,11 +1,14 @@
 'use client';
-import { useState } from 'react';
-import { Card, Tabs, Typography, Alert, Button, Space, Tag } from 'antd';
+import { useState, useEffect } from 'react';
+import { Card, Tabs, Typography, Alert, Button, Space, Tag, Input } from 'antd';
 import { TransportRequestWorkspace } from '@/ui/components/Transit/TransportRequestForm';
 import { LedgerView } from '@/ui/components/Transit/LedgerView';
+import { PermitQrView } from '@/ui/components/Transit/PermitQrView';
+import { DispatchAndReceiptPanel } from '@/ui/components/Transit/DispatchAndReceiptPanel';
 import { useLocale } from '@/i18n/useLocale';
 import { repos } from '@/lib/db/repositories';
 import { tokens } from '@/ui/theme/tokens';
+import { verifyPermit } from '@/lib/services/permitService';
 
 const { Title, Text } = Typography;
 
@@ -58,11 +61,60 @@ export default function TransitPage() {
             )
           },
           {
+            key:'permit', label:'التصريح QR (B7)', children: <PermitTab />
+          },
+          {
+            key:'execute', label:'تنفيذ مادي (B8-B14)', children: <DispatchAndReceiptPanel />
+          },
+          {
             key:'masters', label:'المحافظات والمستودعات', children: <MastersTab />
           },
         ]}
       />
     </div>
+  );
+}
+
+function PermitTab() {
+  const [permits, setPermits] = useState<Record<string,unknown>[]>([]);
+  const [selected, setSelected] = useState<string>('');
+  const load = async ()=>{ const all = await repos.transportPermits.getAll() as unknown as Record<string,unknown>[]; setPermits(all); if (all[0] && !selected) setSelected(all[0].id as string); };
+  useState(()=>{ load(); });
+  useEffect(()=>{ load(); }, []);
+  return (
+    <div>
+      <Space style={{ marginBottom:12 }}>
+        <Button size="small" onClick={load}>تحديث</Button>
+        <select value={selected} onChange={e=> setSelected(e.target.value)} style={{ padding:'6px 12px', borderRadius:8, minWidth:220 }}>
+          {permits.map(p=> <option key={p.id as string} value={p.id as string}>{p.permitNumber as string} — {p.status as string}</option>)}
+          {permits.length===0 && <option value="">— لا تصاريح — أصدر من التبويب السابق</option>}
+        </select>
+      </Space>
+      {selected ? <PermitQrView permitId={selected} /> : <Alert type="info" showIcon message="اختر تصريحاً" />}
+      {/* Verify standalone */}
+      <Card size="small" title="تحقق يدوي /verify" style={{ marginTop:12, borderRadius:12 }}>
+        <VerifyForm />
+      </Card>
+    </div>
+  );
+}
+
+function VerifyForm(){
+  const [permitId, setPermitId] = useState(''); const [token,setToken]=useState(''); const [res,setRes]=useState('');
+  const doVerify = async ()=>{
+    const r = await verifyPermit(permitId, token);
+    setRes(r.valid ? `صالح — ${r.permit?.permitNumber}` : `مرفوض: ${r.reason}`);
+  };
+  return (
+    <Space direction="vertical" size={8} style={{ width:'100%' }}>
+      <Alert type="info" showIcon message="الأمان" description="QR يحمل رابط + رمز فقط — لا بيانات حساسة. التلاعب يُكشف عبر HMAC، المنتهي/الملغى/المستهلك يُرفض، والتكرار محمي بـ idempotency." style={{ borderRadius:10 }} />
+      <Space wrap>
+        <Input placeholder="permit id" value={permitId} onChange={e=> setPermitId(e.target.value)} style={{ width:200 }} />
+        <Input placeholder="token" value={token} onChange={e=> setToken(e.target.value)} style={{ width:220 }} />
+        <Button type="primary" onClick={doVerify}>تحقق</Button>
+        {res && <Tag color={res.includes('صالح')?'success':'error'}>{res}</Tag>}
+      </Space>
+    </Space>
   );
 }
 
