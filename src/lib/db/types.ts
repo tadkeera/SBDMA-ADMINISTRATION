@@ -1,5 +1,5 @@
 /**
- * Domain entity types for IndexedDB — Stage 2 + Stage 8 (Smart File)
+ * Domain entity types for IndexedDB — Stage 2 + OCR (Stage 3)
  * IDs are strings (nanoid/uuid). Dates stored as ISO strings for JSON/backup portability.
  * Evidence discipline: only confirmed fields are required; unknowns are optional/configurable.
  */
@@ -444,5 +444,93 @@ export interface FileProcessingEvent extends BaseEntity {
   actorRole?: string;
   details?: Record<string, unknown>;
   occurredAt: IsoDateTime;
+}
+
+// ═════════════════════════════════════════
+// Feature A — OCR & Extraction (Stage 3)
+// ═════════════════════════════════════════
+
+export type FilePageSource = 'EMBEDDED_TEXT' | 'OCR' | 'CSV_ROW' | 'IMAGE';
+
+export interface FilePage extends BaseEntity {
+  fileId: EntityId;
+  pageNumber: number; // 1-based; for CSV: row group
+  source: FilePageSource;
+  /** Raw extracted text (embedded or OCR) */
+  rawText: string;
+  /** Normalized text (digits, dates cleaned) */
+  normalizedText?: string;
+  /** Confidence 0-100 (OCR) or 100 for embedded/CSV */
+  confidence: number;
+  /** Bounding boxes per word/line when available */
+  bboxes?: { text: string; x: number; y: number; w: number; h: number; confidence: number }[];
+  width?: number;
+  height?: number;
+  language?: string; // ara, eng, ara+eng
+  engine?: string; // pdfjs, tesseract, csv-parser
+  engineVersion?: string;
+  processingTimeMs?: number;
+  /** Low-quality flags */
+  hasHandwriting?: boolean;
+  hasStamp?: boolean;
+  hasSignature?: boolean;
+  isLowQuality?: boolean;
+}
+
+export interface FileCsvRow extends BaseEntity {
+  fileId: EntityId;
+  rowNumber: number; // 1-based, header is row 1 if detected
+  isHeader?: boolean;
+  rawValues: string[];
+  normalizedValues?: string[];
+  columnMap?: Record<string, string>; // header -> value
+  delimiter?: string;
+  encoding?: string;
+}
+
+export type ExtractionFieldStatus = 'PENDING' | 'EXTRACTED' | 'LOW_CONFIDENCE' | 'CONFLICT' | 'APPROVED' | 'REJECTED' | 'NEEDS_CORRECTION';
+
+export interface ExtractionResult extends BaseEntity {
+  fileId: EntityId;
+  shipmentId?: EntityId;
+  /** Overall status */
+  status: ExtractionFieldStatus;
+  /** Total pages/rows processed */
+  totalPages: number;
+  totalFields: number;
+  lowConfidenceCount: number;
+  conflictCount: number;
+  /** Engine metadata */
+  engines: { engine: string; version: string; pages: number }[];
+  /** Benchmark metrics placeholder */
+  metrics?: { cer?: number; wer?: number; fieldExactMatch?: number };
+  completedAt?: IsoDateTime;
+  errorMessage?: string;
+}
+
+export interface ExtractionField extends BaseEntity {
+  extractionResultId: EntityId;
+  fileId: EntityId;
+  /** Field key aligned to shipment model */
+  fieldKey: string; // e.g. importerName, invoiceNumber
+  labelAr: string;
+  labelEn?: string;
+  section: string; // section id per A5
+  /** Values */
+  rawValue: string; // original source text
+  normalizedValue?: string; // interpreted
+  /** Provenance */
+  sourcePageNumber?: number;
+  sourceFileId: EntityId;
+  bbox?: { x: number; y: number; w: number; h: number };
+  confidence: number; // 0-100
+  /** Validation */
+  status: ExtractionFieldStatus;
+  validationWarnings?: string[];
+  conflicts?: { otherFileId?: string; otherValue: string; reason: string }[];
+  /** Review */
+  approvedByRole?: string;
+  reviewedAt?: IsoDateTime;
+  reviewNote?: string;
 }
 

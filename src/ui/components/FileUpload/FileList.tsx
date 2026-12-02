@@ -1,12 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Table, Tag, Button, Space, Typography, Progress, Tooltip, Popconfirm, message, Modal, Alert } from 'antd';
-import { FileTextOutlined, FileImageOutlined, FilePdfOutlined, DeleteOutlined, ReloadOutlined, EyeOutlined, SafetyCertificateOutlined, WarningOutlined, DownloadOutlined } from '@ant-design/icons';
+import { FileTextOutlined, FileImageOutlined, FilePdfOutlined, DeleteOutlined, ReloadOutlined, EyeOutlined, SafetyCertificateOutlined, WarningOutlined, DownloadOutlined, ExperimentOutlined } from '@ant-design/icons';
 import { listFilesForShipment, listAllFiles, deleteFile, retryFile, reassembleFileBlob, getStorageUsage } from '@/lib/services/fileService';
 import { formatFileSize } from '@/lib/utils/fileValidation';
 import { verifyFileIntegrity } from '@/lib/services/fileService';
 import type { ShipmentFile } from '@/lib/db/types';
 import { useLocale } from '@/i18n/useLocale';
+import { ExtractionPanel } from '@/ui/components/FileProcessing/ExtractionPanel';
 
 const { Text } = Typography;
 
@@ -27,6 +28,7 @@ export function FileList({ shipmentId, refreshKey, onRefresh }: { shipmentId?: s
   const [rows, setRows] = useState<ShipmentFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [verify, setVerify] = useState<Record<string, { ok?:boolean; msg?:string }>>({});
+  const [extractFile, setExtractFile] = useState<ShipmentFile | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -91,12 +93,13 @@ export function FileList({ shipmentId, refreshKey, onRefresh }: { shipmentId?: s
           { title: 'البصمة', key:'checksum', width:140, render:(_:unknown, r:Record<string,unknown>)=> <Tooltip title={r.checksum as string}><Text code style={{ fontSize:11 }}>{(r.checksum as string)?.slice(0,12)}...</Text></Tooltip> },
           { title: 'مكرر؟', key:'dup', width:80, render:(_:unknown, r:Record<string,unknown>)=> r.isDuplicate ? <Tag color="warning" icon={<WarningOutlined />}>مكرر</Tag> : <Tag color="default">—</Tag> },
           { title: 'التاريخ', dataIndex:'uploadDate', key:'uploadDate', width:110, render:(v:string)=> new Date(v).toLocaleDateString('ar-EG') },
-          { title: 'إجراءات', key:'actions', width:220, render:(_:unknown, rec:Record<string,unknown>)=> {
+          { title: 'إجراءات', key:'actions', width:260, render:(_:unknown, rec:Record<string,unknown>)=> {
             const f = rec as unknown as ShipmentFile;
             return (
               <Space size={4} wrap>
                 <Tooltip title="فتح/معاينة"><Button size="small" icon={<EyeOutlined />} onClick={()=> handleView(f)} /></Tooltip>
                 <Tooltip title="تنزيل"><Button size="small" icon={<DownloadOutlined />} onClick={()=> handleDownload(f)} /></Tooltip>
+                <Tooltip title="استخراج & عرض النتائج"><Button size="small" type={f.processingStatus==='OCR_COMPLETED' ? 'primary':'default'} icon={<ExperimentOutlined />} onClick={()=> setExtractFile(f)}>استخراج</Button></Tooltip>
                 <Tooltip title="تحقق سلامة"><Button size="small" icon={<SafetyCertificateOutlined />} onClick={()=> handleVerify(f)} /></Tooltip>
                 {(f.processingStatus==='FAILED' || f.processingStatus==='CANCELLED') && <Tooltip title="إعادة محاولة"><Button size="small" icon={<ReloadOutlined />} onClick={()=> handleRetry(f)} /></Tooltip>}
                 <Popconfirm title="حذف الملف نهائياً؟" description="سيتم حذف الحزم والبيانات الوصفية — لا يمكن التراجع" onConfirm={()=> handleDelete(f)}><Button size="small" danger icon={<DeleteOutlined />} /></Popconfirm>
@@ -108,6 +111,11 @@ export function FileList({ shipmentId, refreshKey, onRefresh }: { shipmentId?: s
         scroll={{ x: 1050 }}
       />
       {rows.length>0 && <Text type="secondary" style={{ fontSize:11 }}>{rows.length} ملف — الحجم الإجمالي {formatFileSize(rows.reduce((a,b)=> a + (b.fileSize||0),0))}</Text>}
+
+      <Modal open={!!extractFile} onCancel={()=> setExtractFile(null)} footer={null} width={1000} title={<><ExperimentOutlined style={{ marginInlineEnd:8 }}/>الاستخراج — {extractFile?.displayFilename}</>} destroyOnClose>
+        {extractFile && <ExtractionPanel fileId={extractFile.id} fileFormat={extractFile.fileFormat} />}
+        <Alert type="warning" showIcon message="تنبيه: الثقة ليست دليل صحة" description="لا يُعتمد أي حقل تلقائياً — المراجعة البشرية إلزامية. CER/WER ومعدل المطابقة الحقلية يُقاس على مجموعة التحقق المعتمدة فقط." style={{ marginTop:12, borderRadius:10 }} />
+      </Modal>
     </div>
   );
 }

@@ -11,3 +11,4 @@ build/
 coverage/
 tsconfig.tsbuildinfo
 next-env.d.ts
+*.traineddata

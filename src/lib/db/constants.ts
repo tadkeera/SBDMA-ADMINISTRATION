@@ -1,9 +1,9 @@
 /**
- * IndexedDB constants — Stage 3 + Smart File
+ * IndexedDB constants — Stage 4 OCR + Smart File
  * Centralized DB name/version/stores. Never scatter.
  */
 export const DB_NAME = 'sbdma-ports-clearance-db';
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 /** All object stores — must stay in sync with migrations.ts */
 export const STORES = {
@@ -35,6 +35,10 @@ export const STORES = {
   shipmentFiles: 'shipmentFiles',
   fileChunks: 'fileChunks',
   fileProcessingEvents: 'fileProcessingEvents',
+  // OCR & Extraction (Stage 3)
+  filePages: 'filePages',
+  fileCsvRows: 'fileCsvRows',
+  extractionResults: 'extractionResults',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -53,5 +57,13 @@ export const FILE_DEFAULTS = {
   allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'csv'] as const,
   /** Allowed MIME types */
   allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'text/csv', 'application/vnd.ms-excel'] as const,
+} as const;
+
+/** OCR defaults */
+export const OCR_DEFAULTS = {
+  confidenceHigh: 85,
+  confidenceLow: 75,
+  dpi: 300,
+  maxPagesPerFile: 200,
 } as const;
 

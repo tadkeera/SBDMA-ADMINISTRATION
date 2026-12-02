@@ -10,6 +10,7 @@ import type {
   QuarantineCase, QuarantineSeal, QuarantineVisit, ClearanceMemo,
   Approval, RegulatoryDecision, AuditEvent, AppSettings, LocalRole, LocalUser,
   ShipmentFile, FileChunk, FileProcessingEvent,
+  FilePage, FileCsvRow, ExtractionResult,
 } from '../types';
 
 export const repos = {
@@ -40,6 +41,9 @@ export const repos = {
   shipmentFiles: new BaseRepository<ShipmentFile>(STORES.shipmentFiles),
   fileChunks: new BaseRepository<FileChunk>(STORES.fileChunks),
   fileProcessingEvents: new BaseRepository<FileProcessingEvent>(STORES.fileProcessingEvents),
+  filePages: new BaseRepository<FilePage>(STORES.filePages),
+  fileCsvRows: new BaseRepository<FileCsvRow>(STORES.fileCsvRows),
+  extractionResults: new BaseRepository<ExtractionResult>(STORES.extractionResults),
 } as const;
 
 export type Repos = typeof repos;
