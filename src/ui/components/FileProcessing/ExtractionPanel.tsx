@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Card, Table, Tag, Button, Alert, Space, Typography, Progress, Collapse, Badge, Tooltip, Descriptions, message } from 'antd';
 import { ExperimentOutlined, CheckCircleOutlined, WarningOutlined, CloseCircleOutlined, ReloadOutlined, FileSearchOutlined, SafetyOutlined } from '@ant-design/icons';
 import { processFileExtraction, getExtractionResult, getFilePages, getExtractionFields, getCsvRows } from '@/lib/services/extractionService';
+import { AiExtractorPanel } from './AiExtractorPanel';
 import type { ExtractionResult, FilePage, ExtractionField, FileCsvRow } from '@/lib/db/types';
 
 const { Text, Paragraph } = Typography;
@@ -65,6 +66,7 @@ export function ExtractionPanel({ fileId, fileFormat }: { fileId:string; fileFor
 
       {result && (
         <Space direction="vertical" size={12} style={{ width:'100%' }}>
+          <AiExtractorPanel fileId={fileId} />
           <Descriptions size="small" column={2} bordered>
             <Descriptions.Item label="الحالة"><Tag color={confidenceColor(100 - conflicts*20)}>{result.status}</Tag></Descriptions.Item>
             <Descriptions.Item label="الصفحات/الصفوف">{result.totalPages}</Descriptions.Item>
