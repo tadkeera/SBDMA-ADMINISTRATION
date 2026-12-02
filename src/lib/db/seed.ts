@@ -12,10 +12,58 @@ const now = () => new Date().toISOString();
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 export async function seedIfEmpty(): Promise<{ seeded: boolean }> {
-  const count = await repos.shipments.count();
-  if (count > 0) return { seeded: false };
+  const c = await repos.shipments.count();
+  if (c > 0) {
+    await ensureDefaultUsers();
+    return { seeded: false };
+  }
   await seedSynthetic();
   return { seeded: true };
+}
+
+export async function ensureDefaultUsers(): Promise<{ created: number; repaired?: number }> {
+  const adminHash = '60fe74406e7f353ed979f350f2fbb6a2e8690a5fa7d1b0c32983d1d8b3f95f67';
+  const t = now();
+  const defaults: LocalUser[] = [
+    { id: uid(), username: 'admin', displayName: 'مسؤول النظام', roleCode: 'ADMIN', passwordHash: adminHash, isActive: true, createdAt: t, updatedAt: t },
+    { id: uid(), username: 'inspector', displayName: 'مفتش رقابة', roleCode: 'CONTROL_INSPECTOR', passwordHash: adminHash, isActive: true, createdAt: t, updatedAt: t },
+    { id: uid(), username: 'lab', displayName: 'موظف مختبر', roleCode: 'LAB_STAFF', passwordHash: adminHash, isActive: true, createdAt: t, updatedAt: t },
+  ];
+  const count = await repos.localUsers.count();
+  if (count === 0) {
+    const roles: LocalRole[] = ROLES.map((r) => ({ id: uid(), roleCode: r.code, labelAr: r.labelAr, labelEn: r.labelEn, capabilities: r.capabilities as string[], createdAt: t, updatedAt: t }));
+    await withTransaction([STORES.localRoles, STORES.localUsers], 'readwrite', async (tx) => {
+      const put = async (store: string, val: unknown) => {
+        await new Promise<void>((res, rej) => {
+          const r = tx.objectStore(store).put(val);
+          r.onsuccess = () => res();
+          r.onerror = () => rej(r.error);
+        });
+      };
+      const existingRoles = await repos.localRoles.count();
+      if (existingRoles === 0) for (const r of roles) await put(STORES.localRoles, r);
+      for (const u of defaults) await put(STORES.localUsers, u);
+    });
+    return { created: defaults.length };
+  }
+  // Repair stale hashes / inactive flags for demo accounts (old placeholder hashes)
+  let repaired = 0;
+  const all = await repos.localUsers.getAll() as LocalUser[];
+  for (const d of defaults) {
+    const existing = all.find((u) => u.username === d.username);
+    if (existing && (existing.passwordHash !== adminHash || !existing.isActive)) {
+      await repos.localUsers.put({ ...existing, passwordHash: adminHash, isActive: true, updatedAt: t });
+      repaired++;
+    }
+  }
+  // If no default usernames exist at all but count>0, create missing ones
+  for (const d of defaults) {
+    if (!all.find((u) => u.username === d.username)) {
+      await repos.localUsers.put({ ...d, id: uid(), createdAt: t, updatedAt: t });
+      repaired++;
+    }
+  }
+  return { created: 0, repaired };
 }
 
 export async function seedSynthetic(): Promise<void> {

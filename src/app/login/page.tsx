@@ -1,10 +1,11 @@
 'use client';
-import { useState } from 'react';
-import { Card, Form, Input, Button, Alert, Typography } from 'antd';
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { useEffect, useState } from 'react';
+import { Card, Form, Input, Button, Alert, Typography, Space, message } from 'antd';
+import { LockOutlined, UserOutlined, ToolOutlined } from '@ant-design/icons';
 import { useAuth } from '@/lib/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { tokens } from '@/ui/theme/tokens';
+import { ensureDefaultUsers } from '@/lib/db/seed';
 
 const { Title, Text } = Typography;
 
@@ -13,9 +14,21 @@ export default function LoginPage() {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const [msgApi, ctx2] = message.useMessage();
+
+  useEffect(() => { ensureDefaultUsers().catch(() => {}); }, []);
+
   const onFinish = async (vals: { username: string; password: string }) => {
     setErr(null); setLoading(true);
     try { await login(vals.username, vals.password); router.push('/'); } catch (e) { setErr((e as Error).message); } finally { setLoading(false); }
+  };
+  const handleFix = async () => {
+    setFixing(true);
+    try {
+      const r = await ensureDefaultUsers();
+      msgApi.success(`تم إصلاح الحسابات التجريبية — أُنشئ ${r.created} وحُدث ${r.repaired ?? 0}. جرب admin / Admin1234 الآن`);
+    } catch (e) { msgApi.error((e as Error).message); } finally { setFixing(false); }
   };
   return (
     <div style={{ maxWidth: 420, margin: '40px auto' }}>
@@ -25,8 +38,9 @@ export default function LoginPage() {
           <Title level={4} style={{ margin: '12px 0 4px', color: tokens.color.primary }}>تسجيل الدخول المحلي</Title>
           <Text type="secondary">هذا الجهاز فقط — IndexedDB. الحسابات محلية ولا تُزامن.</Text>
         </div>
-        <Alert type="info" showIcon message="حسابات تجريبية" description="admin / inspector / lab — كلمة المرور: Admin1234" style={{ marginBottom: 12, borderRadius: 12 }} />
-        {err && <Alert type="error" showIcon message={err} style={{ marginBottom: 12, borderRadius: 12 }} />}
+        {ctx2}
+        <Alert type="info" showIcon message="حسابات تجريبية" description="admin / inspector / lab — كلمة المرور: Admin1234 (A كبيرة)" style={{ marginBottom: 12, borderRadius: 12 }} />
+        {err && <Alert type="error" showIcon message={err} description={<Space direction="vertical" size={4}><div>تأكد من كتابة admin صغيراً و Admin1234 بالضبط.</div><Button size="small" icon={<ToolOutlined />} loading={fixing} onClick={handleFix}>إصلاح الحسابات التجريبية</Button></Space>} style={{ marginBottom: 12, borderRadius: 12 }} />}
         <Form layout="vertical" onFinish={onFinish}>
           <Form.Item name="username" label="اسم المستخدم" rules={[{ required: true }]}><Input prefix={<UserOutlined />} placeholder="admin" /></Form.Item>
           <Form.Item name="password" label="كلمة المرور" rules={[{ required: true }]}><Input.Password prefix={<LockOutlined />} /></Form.Item>
