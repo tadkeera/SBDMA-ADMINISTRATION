@@ -27,7 +27,17 @@ export default function LoginPage() {
     setFixing(true);
     try {
       const r = await ensureDefaultUsers();
-      msgApi.success(`تم إصلاح الحسابات التجريبية — أُنشئ ${r.created} وحُدث ${r.repaired ?? 0}. جرب admin / Admin1234 الآن`);
+      msgApi.success(`تم — أُنشئ ${r.created} وحُدث ${r.repaired ?? 0}. الآن جرب admin / Admin1234 (A كبيرة)`);
+    } catch (e) { msgApi.error((e as Error).message); } finally { setFixing(false); }
+  };
+  const handleHardReset = async () => {
+    setFixing(true);
+    try {
+      const { repos } = await import('@/lib/db/repositories');
+      const all = await repos.localUsers.getAll() as { id: string }[];
+      for (const u of all) await repos.localUsers.delete(u.id);
+      const r2 = await ensureDefaultUsers();
+      msgApi.success(`تمت إعادة التهيئة — ${r2.created} حسابات تجريبية جاهزة`);
     } catch (e) { msgApi.error((e as Error).message); } finally { setFixing(false); }
   };
   return (
@@ -39,8 +49,8 @@ export default function LoginPage() {
           <Text type="secondary">هذا الجهاز فقط — IndexedDB. الحسابات محلية ولا تُزامن.</Text>
         </div>
         {ctx2}
-        <Alert type="info" showIcon message="حسابات تجريبية" description="admin / inspector / lab — كلمة المرور: Admin1234 (A كبيرة)" style={{ marginBottom: 12, borderRadius: 12 }} />
-        {err && <Alert type="error" showIcon message={err} description={<Space direction="vertical" size={4}><div>تأكد من كتابة admin صغيراً و Admin1234 بالضبط.</div><Button size="small" icon={<ToolOutlined />} loading={fixing} onClick={handleFix}>إصلاح الحسابات التجريبية</Button></Space>} style={{ marginBottom: 12, borderRadius: 12 }} />}
+        <Alert type="info" showIcon message="حسابات تجريبية" description="admin / inspector / lab — كلمة المرور: Admin1234 (A كبيرة، لا مسافات)" style={{ marginBottom: 12, borderRadius: 12 }} />
+        {err && <Alert type="error" showIcon message={err} description={<Space direction="vertical" size={4}><div>تأكد من كتابة admin صغيراً و Admin1234 بالضبط.</div><Space><Button size="small" icon={<ToolOutlined />} loading={fixing} onClick={handleFix}>إصلاح الحسابات</Button><Button size="small" danger loading={fixing} onClick={handleHardReset}>إعادة تهيئة كاملة</Button></Space></Space>} style={{ marginBottom: 12, borderRadius: 12 }} />}
         <Form layout="vertical" onFinish={onFinish}>
           <Form.Item name="username" label="اسم المستخدم" rules={[{ required: true }]}><Input prefix={<UserOutlined />} placeholder="admin" /></Form.Item>
           <Form.Item name="password" label="كلمة المرور" rules={[{ required: true }]}><Input.Password prefix={<LockOutlined />} /></Form.Item>
