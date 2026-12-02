@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Card, Tabs, Descriptions, Typography, Tag, Button, Table, Space, Alert, Modal, Form, Input, InputNumber, Select, DatePicker, message, Popconfirm, Timeline, Divider, Statistic, Row, Col } from 'antd';
-import { ArrowLeftOutlined, EditOutlined, PlusOutlined, DeleteOutlined, FileTextOutlined, InboxOutlined, ShopOutlined, SafetyCertificateOutlined, SwapRightOutlined, ExperimentOutlined, FireOutlined, EyeOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, EditOutlined, PlusOutlined, DeleteOutlined, FileTextOutlined, InboxOutlined, ShopOutlined, SafetyCertificateOutlined, SwapRightOutlined, ExperimentOutlined, FireOutlined, EyeOutlined, LockOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import Link from 'next/link';
 import { useLocale } from '@/i18n/useLocale';
 import { tokens } from '@/ui/theme/tokens';
@@ -12,6 +12,9 @@ import { getShipmentBundle, updateShipment, transitionShipment, addInvoice, upda
 import { createInspection, addFinding, deleteFinding, createSample, transitionSample, deleteSample, createSampleTransfer, getInspectionsForShipment, computeSampleCoverage } from '@/lib/services/inspectionService';
 import { createLabReport, addLabResultVersion, getLabHistoryForShipment, createTemperatureRecord, reviewTemperatureRecord, getTemperatureRecordsForShipment } from '@/lib/services/labService';
 import { ShipmentForm } from '@/ui/components/ShipmentForm';
+import { QuarantineTab } from '@/ui/components/QuarantineTab';
+import { ClearanceTab } from '@/ui/components/ClearanceTab';
+import { ClosureTab } from '@/ui/components/ClosureTab';
 import type { Shipment, ShipmentInvoice, Product, Batch, ShipmentDocument, HandoverRecord, DocumentReceipt, Inspection, InspectionFinding, Sample, SampleTransfer, LabReport, LabResultVersion, TemperatureRecord } from '@/lib/db/types';
 import { repos } from '@/lib/db/repositories';
 import dayjs from 'dayjs';
@@ -607,6 +610,9 @@ export function ShipmentDetailClient({ id }: { id: string }) {
             { key: 'coldchain', label: <><FireOutlined /> {t('coldChain')}</>, children: <ColdChainTab shipmentId={id} products={bundle.products as Product[]} batches={bundle.batches as Batch[]} onReload={load} /> },
             { key: 'handovers', label: <><SwapRightOutlined /> {t('handovers')} ({bundle.handovers.length})</>, children: <HandoversTab shipmentId={id} handovers={bundle.handovers as HandoverRecord[]} onReload={load} /> },
             { key: 'receipts', label: <><SafetyCertificateOutlined /> {t('receipts')} ({bundle.receipts.length})</>, children: <ReceiptsTab shipmentId={id} receipts={bundle.receipts as DocumentReceipt[]} documents={bundle.documents as ShipmentDocument[]} onReload={load} /> },
+            { key: 'quarantine', label: <><LockOutlined /> {t('quarantine')}</>, children: <QuarantineTab shipmentId={id} batches={bundle.batches as Batch[]} onReload={load} /> },
+            { key: 'clearance', label: <><SafetyCertificateOutlined /> {t('clearance')}</>, children: <ClearanceTab shipmentId={id} batches={bundle.batches as Batch[]} onReload={load} /> },
+            { key: 'closure', label: <><CheckCircleOutlined /> {t('closure')}</>, children: <ClosureTab shipmentId={id} shipment={s as unknown as Shipment} onReload={load} /> },
             { key: 'trace', label: <><SafetyCertificateOutlined /> {t('traceability')}</>, children: (
               <div>
                 <Alert type="info" showIcon message={t('batchTrace')} description={t('packingListNote')} style={{ marginBottom: 12, borderRadius: 12 }} />

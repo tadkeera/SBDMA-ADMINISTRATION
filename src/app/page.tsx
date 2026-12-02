@@ -11,6 +11,7 @@ import { tokens } from '@/ui/theme/tokens';
 import { openDB, getStorageEstimate } from '@/lib/db/indexedDb';
 import { seedIfEmpty } from '@/lib/db/seed';
 import { repos } from '@/lib/db/repositories';
+import { checkAndExpireMemos } from '@/lib/services/clearanceService';
 import { StateTag } from '@/ui/components/StateTag';
 
 const { Title, Text } = Typography;
@@ -19,7 +20,7 @@ export default function DashboardPage() {
   const { t } = useLocale();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [stats, setStats] = useState({ shipments: 0, batches: 0, quarantined: 0, tempCleared: 0, missingDocs: 0 });
+  const [stats, setStats] = useState({ shipments: 0, batches: 0, quarantined: 0, tempCleared: 0, missingDocs: 0, expiring: 0 });
   const [shipments, setShipments] = useState<unknown[]>([]);
   const [storageRatio, setStorageRatio] = useState<number | undefined>(undefined);
   const [dbReady, setDbReady] = useState(false);
@@ -30,10 +31,12 @@ export default function DashboardPage() {
       try {
         await openDB();
         await seedIfEmpty();
-        const [allShipments, allBatches, allDocs, quota] = await Promise.all([
+        await checkAndExpireMemos().catch(()=>{});
+        const [allShipments, allBatches, allDocs, allMemos, quota] = await Promise.all([
           repos.shipments.getAll(),
           repos.batches.getAll(),
           repos.documents.getAll(),
+          repos.clearanceMemos.getAll(),
           getStorageEstimate(),
         ]);
         if (!mounted) return;
@@ -45,6 +48,7 @@ export default function DashboardPage() {
           quarantined: allBatches.filter((b: unknown) => (b as { status: string }).status === 'QUARANTINED').length,
           tempCleared: allShipments.filter((s: unknown) => (s as { status: string }).status === 'TEMP_CLEARED').length,
           missingDocs: (allDocs as unknown as { status: string }[]).filter((d) => d.status === 'MISSING').length,
+          expiring: (allMemos as unknown as { status: string; expiryDate: string }[]).filter((m) => m.status === 'ISSUED' && m.expiryDate && (new Date(m.expiryDate).getTime() - Date.now()) < 7*24*3600*1000).length,
         });
         if (quota.usageRatio) setStorageRatio(quota.usageRatio);
       } catch (e) {
@@ -83,7 +87,7 @@ export default function DashboardPage() {
         </div>
         <Space>
           <Tag color="processing" icon={<CheckCircleOutlined />}>{dbReady ? 'IndexedDB جاهز' : '—'}</Tag>
-          <Tag color="default">v0.3.0 • Stage 3</Tag>
+          <Tag color="default">v0.5.0 • Stage 5</Tag>
         </Space>
       </div>
 
@@ -127,13 +131,13 @@ export default function DashboardPage() {
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} md={12}>
           <Card style={{ borderRadius: tokens.radius.lg }} title={<><WarningOutlined style={{ color: tokens.color.warning }} /> تنبيهات الصلاحية</>}>
-            <Text type="secondary">سيتم عرض مذكرات التخليص التي قاربت الانتهاء (صلاحية شهر) هنا في المرحلة 5.</Text>
+            {stats.expiring > 0 ? <><Tag color="error">{stats.expiring} مذكرة تقترب من الانتهاء (≤7 أيام)</Tag><div style={{marginTop:8}}><Link href="/clearance"><Button size="small">عرض الإفراج</Button></Link></div></> : <Text type="secondary">لا مذكرات منتهية قريباً — الصلاحية شهر من الإصدار.</Text>}
           </Card>
         </Col>
         <Col xs={24} md={12}>
           <Card style={{ borderRadius: tokens.radius.lg }} title={<><SafetyCertificateOutlined style={{ color: tokens.color.success }} /> حالة النظام</>}>
             <Space direction="vertical" size={6}>
-              <Text>المرحلة الحالية: <Tag color="processing">Stage 3 — المجال الأساسي والشحنات</Tag></Text>
+              <Text>المرحلة الحالية: <Tag color="processing">Stage 5 — الحجر والإفراج والإغلاق</Tag></Text>
               <Text type="secondary" style={{ fontSize: 12 }}>البيانات محلية فقط — لا تُرسل لخادم خارجي</Text>
               <Link href="/settings"><Button size="small" type="primary" ghost>الذهاب للنسخ الاحتياطي</Button></Link>
             </Space>
