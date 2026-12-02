@@ -12,6 +12,7 @@ import { ShipmentForm } from '@/ui/components/ShipmentForm';
 import { UploadShipmentFile } from '@/ui/components/FileUpload/UploadShipmentFile';
 import { FileList } from '@/ui/components/FileUpload/FileList';
 import { StorageUsageCard } from '@/ui/components/FileUpload/StorageUsageCard';
+import { CreateShipmentByUploadButton } from '@/ui/components/ShipmentFromFile/CreateShipmentByUpload';
 import { tokens } from '@/ui/theme/tokens';
 import { fmtDate } from '@/lib/utils/formatters';
 import { openDB } from '@/lib/db/indexedDb';
@@ -78,11 +79,11 @@ function ShipmentsContent() {
           <Title level={4} style={{ margin: 0, color: tokens.color.primary }}><InboxOutlined style={{ marginInlineEnd: 8 }} />{t('shipmentsTitle')}</Title>
           <Text type="secondary">{filtered.length} من {rows.length} شحنة • {t('batchTrace')} • بيانات محلية فقط</Text>
         </div>
-        <Space>
+        <Space wrap>
           <Button icon={<ReloadOutlined />} onClick={load}>تحديث</Button>
           <Button icon={<FileTextOutlined />} onClick={()=> setShowFiles(v=>!v)}>{showFiles ? 'إخفاء الملفات' : 'الملفات المرفوعة'}</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>{t('createShipment')}</Button>
-          <Button type="primary" icon={<UploadOutlined />} style={{ background:'#0f2a6f', borderColor:'#0f2a6f' }} onClick={()=>{ setUploadShipmentId(undefined); setUploadOpen(true); }}>رفع ملف الشحنة / Upload Shipment File</Button>
+          <CreateShipmentByUploadButton />
         </Space>
       </div>
 
@@ -144,7 +145,6 @@ function ShipmentsContent() {
 
       <Modal open={uploadOpen} onCancel={()=> setUploadOpen(false)} footer={null} title={<><UploadOutlined style={{ marginInlineEnd:8 }}/>رفع ملف الشحنة</>} width={640} destroyOnClose>
         <Alert type="info" showIcon message="ارتباط الملف بالشحنة" description={uploadShipmentId ? `سيُرتبط الملف بالشحنة المختارة — يمكنك أيضاً رفعه بدون شحنة كسجل استلام مبدئي.` : `يمكنك ربط الملف بشحنة موجودة أو تركه كسجل مبدئي — سيتم توليد اسم العرض بعد المراجعة.`} style={{ marginBottom:12, borderRadius:10 }} />
-        {/* Shipment selector */}
         <div style={{ marginBottom:12 }}>
           <Text strong style={{ fontSize:12 }}>اختر شحنة للربط (اختياري):</Text>
           <select
