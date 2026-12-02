@@ -10,6 +10,7 @@ export function applyMigrations(db: IDBDatabase, oldVersion: number, newVersion:
   if (oldVersion < 1 && newVersion >= 1) createV1(db);
   if (oldVersion < 2 && newVersion >= 2) createV2(db);
   if (oldVersion < 3 && newVersion >= 3) createV3(db);
+  if (oldVersion < 4 && newVersion >= 4) createV4(db);
 }
 
 function createV1(db: IDBDatabase): void {
@@ -207,6 +208,27 @@ function createV3(db: IDBDatabase): void {
     o.createIndex('shipmentId', 'shipmentId', { unique: false });
     o.createIndex('eventType', 'eventType', { unique: false });
     o.createIndex('occurredAt', 'occurredAt', { unique: false });
+  }
+}
+
+function createV4(db: IDBDatabase): void {
+  if (!db.objectStoreNames.contains(STORES.filePages)) {
+    const o = db.createObjectStore(STORES.filePages, { keyPath: 'id' });
+    o.createIndex('fileId', 'fileId', { unique: false });
+    o.createIndex('pageNumber', 'pageNumber', { unique: false });
+    o.createIndex('fileId_pageNumber', ['fileId', 'pageNumber'], { unique: true });
+    o.createIndex('source', 'source', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.fileCsvRows)) {
+    const o = db.createObjectStore(STORES.fileCsvRows, { keyPath: 'id' });
+    o.createIndex('fileId', 'fileId', { unique: false });
+    o.createIndex('rowNumber', 'rowNumber', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.extractionResults)) {
+    const o = db.createObjectStore(STORES.extractionResults, { keyPath: 'id' });
+    o.createIndex('fileId', 'fileId', { unique: false });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
   }
 }
 

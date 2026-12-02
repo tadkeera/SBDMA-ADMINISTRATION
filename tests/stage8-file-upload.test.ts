@@ -244,10 +244,10 @@ describe('Stage 2 — Upload & storage', () => {
     expect(chunks[0].data).toBeInstanceOf(Blob);
   });
 
-  it('IndexedDB version is 3 with 27 stores', async () => {
+  it('IndexedDB version is 4 with 30 stores', async () => {
     const db = await openDB();
-    expect(db.version).toBe(3);
-    expect(STORE_LIST.length).toBe(27);
+    expect(db.version).toBe(4);
+    expect(STORE_LIST.length).toBe(30);
     expect(db.objectStoreNames.contains('shipmentFiles')).toBe(true);
     expect(db.objectStoreNames.contains('fileChunks')).toBe(true);
   });
