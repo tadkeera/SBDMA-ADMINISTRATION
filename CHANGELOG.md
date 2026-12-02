@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] — 2026-12-02 — Stage 3: Core Domain & Shipment Management
+
+### Added
+- Service layer `shipmentService.ts`: shipment CRUD + unique business keys + transitions, invoice/product/batch CRUD, document upsert/verify, paper handover, receipt, bundle/counts — all with atomic IndexedDB transactions and local audit events.
+- Shipment list: search, status filter, product/batch/document/missing counters, create dialog with Import Dept disclosure.
+- Shipment detail `/shipments/[id]` with 8 tabs: Invoices, Products, Batches, Documents, Handovers, Receipts, Traceability, Local Audit — plus edit and status transition.
+- Products with product-specific temperature limits (no global threshold).
+- Batches with full Shipment → Product → Batch traceability, Packing List manual entry, batch status state machine and transitions.
+- Document registry with required/optional types, PENDING/RECEIVED/VERIFIED/REJECTED/MISSING, completeness %, missing → referred internally to Import (not returned to company).
+- Paper handover workflow (no Import integration — manual From/To with physical ref).
+- Receipt with completeness check and missing notes.
+- i18n: 40+ new keys (ar/en), validators: invoice/product/batch/document/handover/receipt schemas with Arabic messages.
+- Seed enriched (3 products/4 batches/8 docs/2 invoices).
+- Tests: 16 new shipment tests (CRUD, uniqueness, transitions, traceability, missing handling) — total 46 passing.
+
+### Notes
+- Local-only — synthetic data only, local audit not trusted centrally.
+- Stage 4 (Inspection/Lab/Cold-Chain) awaits explicit approval.
+
 ## [0.2.0] — 2026-12-02 — Stage 2: Application Foundation and PWA Shell
 
 ### Added
@@ -23,7 +42,6 @@ All notable changes to this project will be documented in this file.
 ### Notes
 - Local-only: IndexedDB single-device, no cross-device sharing, no trusted central audit — disclosed in UI & docs.
 - No real operational data — synthetic only.
-- Stage 3 (Shipments domain) awaits explicit approval.
 
 ## [0.1.0] — 2026-12-02 — Stage 1: Discovery, Requirements, and Architecture Assessment
 

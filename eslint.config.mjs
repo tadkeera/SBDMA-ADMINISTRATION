@@ -9,6 +9,7 @@ const eslintConfig = [
   {
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/triple-slash-reference': 'off',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },

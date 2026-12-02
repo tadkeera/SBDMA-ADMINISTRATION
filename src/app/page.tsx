@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Row, Col, Card, Statistic, Table, Alert, Button, Typography, Space, Spin, Tag } from 'antd';
+import { Row, Col, Card, Table, Alert, Button, Typography, Space, Spin, Tag } from 'antd';
 import {
   InboxOutlined, SafetyCertificateOutlined, ExperimentOutlined, LockOutlined, WarningOutlined, CheckCircleOutlined,
 } from '@ant-design/icons';
@@ -11,14 +11,15 @@ import { tokens } from '@/ui/theme/tokens';
 import { openDB, getStorageEstimate } from '@/lib/db/indexedDb';
 import { seedIfEmpty } from '@/lib/db/seed';
 import { repos } from '@/lib/db/repositories';
+import { StateTag } from '@/ui/components/StateTag';
 
 const { Title, Text } = Typography;
 
 export default function DashboardPage() {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [stats, setStats] = useState({ shipments: 0, batches: 0, quarantined: 0, tempCleared: 0 });
+  const [stats, setStats] = useState({ shipments: 0, batches: 0, quarantined: 0, tempCleared: 0, missingDocs: 0 });
   const [shipments, setShipments] = useState<unknown[]>([]);
   const [storageRatio, setStorageRatio] = useState<number | undefined>(undefined);
   const [dbReady, setDbReady] = useState(false);
@@ -29,9 +30,10 @@ export default function DashboardPage() {
       try {
         await openDB();
         await seedIfEmpty();
-        const [allShipments, allBatches, quota] = await Promise.all([
+        const [allShipments, allBatches, allDocs, quota] = await Promise.all([
           repos.shipments.getAll(),
           repos.batches.getAll(),
+          repos.documents.getAll(),
           getStorageEstimate(),
         ]);
         if (!mounted) return;
@@ -42,6 +44,7 @@ export default function DashboardPage() {
           batches: allBatches.length,
           quarantined: allBatches.filter((b: unknown) => (b as { status: string }).status === 'QUARANTINED').length,
           tempCleared: allShipments.filter((s: unknown) => (s as { status: string }).status === 'TEMP_CLEARED').length,
+          missingDocs: (allDocs as unknown as { status: string }[]).filter((d) => d.status === 'MISSING').length,
         });
         if (quota.usageRatio) setStorageRatio(quota.usageRatio);
       } catch (e) {
@@ -80,7 +83,7 @@ export default function DashboardPage() {
         </div>
         <Space>
           <Tag color="processing" icon={<CheckCircleOutlined />}>{dbReady ? 'IndexedDB جاهز' : '—'}</Tag>
-          <Tag color="default">v0.2.0 • Stage 2</Tag>
+          <Tag color="default">v0.3.0 • Stage 3</Tag>
         </Space>
       </div>
 
@@ -110,15 +113,15 @@ export default function DashboardPage() {
           rowKey="id"
           pagination={false}
           columns={[
-            { title: 'رقم الشحنة', dataIndex: 'shipmentNumber', key: 'shipmentNumber', render: (v: string) => <Text strong style={{ color: tokens.color.primary }}>{v}</Text> },
+            { title: 'رقم الشحنة', dataIndex: 'shipmentNumber', key: 'shipmentNumber', render: (v: string, r: Record<string, unknown>) => <Link href={`/shipments/${r.id}`}><Text strong style={{ color: tokens.color.primary }}>{v}</Text></Link> },
             { title: 'المنفذ', dataIndex: 'portNameAr', key: 'portNameAr' },
             { title: 'المستورد', dataIndex: 'importerName', key: 'importerName', ellipsis: true },
-            { title: 'الحالة', dataIndex: 'status', key: 'status', render: (v: string) => <Tag color={v === 'QUARANTINED' ? 'error' : v === 'TEMP_CLEARED' ? 'warning' : 'processing'}>{v}</Tag> },
+            { title: 'الحالة', dataIndex: 'status', key: 'status', render: (v: string) => <StateTag status={v} size="small" /> },
           ]}
           locale={{ emptyText: t('shipmentsEmpty') }}
           scroll={{ x: 500 }}
         />
-        <Alert type="info" showIcon message={t('comingSoon')} description="سيتم استكمال الشحنات والتفتيش والمختبر والحجر والإفراج في المراحل 3–5." style={{ marginTop: 16, borderRadius: 12 }} />
+        {stats.missingDocs > 0 && <Alert type="warning" showIcon message={`${stats.missingDocs} مستند مفقود — يُحال داخلياً لإدارة الاستيراد`} style={{ marginTop: 12, borderRadius: 12 }} />}
       </Card>
 
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
@@ -130,7 +133,7 @@ export default function DashboardPage() {
         <Col xs={24} md={12}>
           <Card style={{ borderRadius: tokens.radius.lg }} title={<><SafetyCertificateOutlined style={{ color: tokens.color.success }} /> حالة النظام</>}>
             <Space direction="vertical" size={6}>
-              <Text>المرحلة الحالية: <Tag color="processing">Stage 2 — الأساس وPWA Shell</Tag></Text>
+              <Text>المرحلة الحالية: <Tag color="processing">Stage 3 — المجال الأساسي والشحنات</Tag></Text>
               <Text type="secondary" style={{ fontSize: 12 }}>البيانات محلية فقط — لا تُرسل لخادم خارجي</Text>
               <Link href="/settings"><Button size="small" type="primary" ghost>الذهاب للنسخ الاحتياطي</Button></Link>
             </Space>

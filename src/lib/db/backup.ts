@@ -88,24 +88,21 @@ export async function validateBackup(file: unknown): Promise<ValidateResult> {
   }
   if (bf.data && typeof bf.data !== 'object') errors.push('حقل data غير صالح');
 
-  // Size guard — reject absurdly large payloads (e.g. >50MB stringified)
   try {
     const size = JSON.stringify(bf).length;
     if (size > 50 * 1024 * 1024) errors.push('حجم النسخة كبير جداً (>50MB) — مرفوض لأسباب أمنية');
     if (size > 5 * 1024 * 1024) warnings.push('حجم النسخة كبير — قد يستغرق الاستيراد وقتاً');
   } catch {}
 
-  // Checksum
   if (bf.meta && bf.data && bf.checksum) {
     const expected = await computeChecksum(bf.meta as BackupFile['meta'], bf.data as BackupFile['data']);
     if (expected !== bf.checksum) errors.push('فشل التحقق من السلامة (checksum) — الملف قد يكون تالفاً أو معدلاً');
   }
 
-  // Reject path traversal-like keys
   if (bf.data) {
     for (const k of Object.keys(bf.data)) {
       if (k.includes('..') || k.includes('/') || k.includes('\\')) errors.push(`اسم مخزن غير آمن: ${k}`);
-      if (!STORE_LIST.includes(k as typeof STORE_LIST[number]) && !['appSettings', 'localRoles'].includes(k)) {
+      if (!STORE_LIST.includes(k as typeof STORE_LIST[number])) {
         warnings.push(`مخزن غير معروف: ${k} — سيتم تجاهله`);
       }
     }
@@ -138,7 +135,6 @@ export async function importBackup(file: BackupFile, opts: { overwrite: boolean 
         });
       }
       for (const rec of records as unknown[]) {
-        // Basic id/key check
         const r = rec as Record<string, unknown>;
         if (!r.id && !r.key) throw new Error(`سجل بلا مفتاح في ${store}`);
         await new Promise<void>((res, rej) => {

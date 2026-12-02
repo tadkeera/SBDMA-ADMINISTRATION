@@ -4,21 +4,22 @@
 
 تطبيق ويب تقدمي (PWA) يعمل في المتصفح ويستخدم **IndexedDB** كمخزن بيانات أساسي محلي، مع واجهات عربية RTL وإنجليزية LTR مستوحاة من الهوية البصرية المرفقة (أزرق ملكي #3D52A1) ومحسّنة للاستخدام الرقابي.
 
-## الحالة الحالية — المرحلة الثانية مكتملة
+## الحالة الحالية — المرحلة الثالثة مكتملة
 
-اكتملت **المرحلة الثانية: أساس التطبيق وPWA Shell** على الفرع `feature/ports-clearance-stage-2-foundation`:
+اكتملت **المرحلة الثالثة: المجال الأساسي وإدارة الشحنات** على الفرع `feature/ports-clearance-stage-3-core-domain`:
 
-- App Shell متجاوب (Sidebar أزرق ملكي RTL + Header + Content)، لوحة تحكم، شحنات، إعدادات، صفحات دون اتصال.
-- PWA كامل: `manifest.json` + `sw.js` + أيقونات 192/512/maskable + Offline fallback.
-- IndexedDB مركزي: `sbdma-ports-clearance-db` v1، 23 Object Store، فهارس، ترحيلات آمنة، معاملات ذرية، معالجة Quota/Blocked/Abort.
-- طبقة Domain: State Machines، Validators (Zod)، Permissions (Deny-by-Default).
-- i18n خارجي (ar/en) + Design Tokens + تنسيقات Asia/Aden.
-- نسخ احتياطي/استعادة: JSON + SHA-256 + معاينة + تحقق صارم.
-- بيانات تجريبية Synthetic فقط.
+- إدارة الشحنات كاملة: إنشاء/تعديل/بحث/فلترة/انتقالات حالات محققة، مفاتيح عمل فريدة
+- فواتير لكل شحنة، منتجات بحدود حرارة خاصة بالمنتج، تشغيلات بتتبع كامل Shipment → Product → Batch
+- سجل مستندات مع checklist وحالات MISSING تُحال للاستيراد (لا للشركة) + نسبة اكتمال
+- تسليم ورقي يدوي (لا تكامل مع الاستيراد) + إيصالات استلام مع تدقيق اكتمال
+- صفحة تفاصيل شحنة بـ 8 تبويبات + سجل تدقيق محلي + تتبع
+- أرقام تشغيلات Packing List يدوية مع مصدر
+- 46 اختبار (DB/PWA/Shipment) ناجح
 
 التقارير:
 - [`docs/STAGE_1_REPORT.md`](docs/STAGE_1_REPORT.md) — الاكتشاف والمعمارية
 - [`docs/STAGE_2_REPORT.md`](docs/STAGE_2_REPORT.md) — أساس التطبيق وPWA Shell
+- [`docs/STAGE_3_REPORT.md`](docs/STAGE_3_REPORT.md) — المجال الأساسي والشحنات
 - [`docs/OPEN_ISSUES.md`](docs/OPEN_ISSUES.md) — الأسئلة المفتوحة
 
 ## القرار المعماري

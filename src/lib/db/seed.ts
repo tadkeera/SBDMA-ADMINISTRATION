@@ -5,7 +5,7 @@
 import { repos } from './repositories';
 import { withTransaction } from './indexedDb';
 import { STORES } from './constants';
-import type { Shipment, Product, Batch, LocalRole } from './types';
+import type { Shipment, Product, Batch, LocalRole, ShipmentDocument, ShipmentInvoice } from './types';
 
 const now = () => new Date().toISOString();
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -18,7 +18,6 @@ export async function seedIfEmpty(): Promise<{ seeded: boolean }> {
 }
 
 export async function seedSynthetic(): Promise<void> {
-  // Roles
   const roles: LocalRole[] = [
     { id: uid(), roleCode: 'CONTROL_DUTY_OFFICER', labelAr: 'ضابط مناوبة الرقابة', labelEn: 'Control Duty Officer', capabilities: ['documents:verify', 'shipments:create'], createdAt: now(), updatedAt: now() },
     { id: uid(), roleCode: 'CONTROL_INSPECTOR', labelAr: 'مفتش رقابة', labelEn: 'Control Inspector', capabilities: ['inspection:create', 'samples:create'], createdAt: now(), updatedAt: now() },
@@ -27,7 +26,6 @@ export async function seedSynthetic(): Promise<void> {
     { id: uid(), roleCode: 'DIRECTOR_GENERAL', labelAr: 'المدير العام', labelEn: 'Director General', capabilities: ['clearance:approve', 'case:close'], createdAt: now(), updatedAt: now() },
   ];
 
-  // Shipments synthetic
   const s1: Shipment = {
     id: uid(), shipmentNumber: 'SHP-2026-0001', portId: 'ADEN', portNameAr: 'ميناء عدن', originCountry: 'IN', importerName: 'شركة الأدوية النموذجية (تجريبي)', status: 'UNDER_INSPECTION', importApprovalNumber: 'IMP-2026-1001', importApprovalDate: '2026-11-01T00:00:00.000Z', createdAt: now(), updatedAt: now(),
   };
@@ -40,12 +38,25 @@ export async function seedSynthetic(): Promise<void> {
 
   const p1: Product = { id: uid(), shipmentId: s1.id, productCode: 'PRD-AMOX-500', nameAr: 'أموكسيسيلين 500 ملغ — تجريبي', nameEn: 'Amoxicillin 500mg (synthetic)', manufacturer: 'Synthetic Pharma Ltd', tempMinC: 2, tempMaxC: 8, tempUnit: 'C', createdAt: now(), updatedAt: now() };
   const p2: Product = { id: uid(), shipmentId: s2.id, productCode: 'PRD-PARA-500', nameAr: 'باراسيتامول 500 ملغ — تجريبي', nameEn: 'Paracetamol 500mg (synthetic)', manufacturer: 'Synthetic Med Co', createdAt: now(), updatedAt: now() };
+  const p3: Product = { id: uid(), shipmentId: s1.id, productCode: 'PRD-IBU-200', nameAr: 'إيبوبروفين 200 ملغ — تجريبي', nameEn: 'Ibuprofen 200mg (synthetic)', manufacturer: 'Synthetic Pharma Ltd', createdAt: now(), updatedAt: now() };
 
   const b1: Batch = { id: uid(), shipmentId: s1.id, productId: p1.id, batchNumber: 'B-24001', quantity: 10000, unit: 'قرص', status: 'PENDING_INSPECTION', expiryDate: '2027-12-01T00:00:00.000Z', createdAt: now(), updatedAt: now() };
   const b2: Batch = { id: uid(), shipmentId: s1.id, productId: p1.id, batchNumber: 'B-24002', quantity: 5000, unit: 'قرص', status: 'QUARANTINED', expiryDate: '2027-12-01T00:00:00.000Z', createdAt: now(), updatedAt: now() };
   const b3: Batch = { id: uid(), shipmentId: s2.id, productId: p2.id, batchNumber: 'B-24010', quantity: 20000, unit: 'قرص', status: 'TEMP_CLEARED', expiryDate: '2027-06-01T00:00:00.000Z', createdAt: now(), updatedAt: now() };
+  const b4: Batch = { id: uid(), shipmentId: s1.id, productId: p3.id, batchNumber: 'B-24003', quantity: 8000, unit: 'قرص', status: 'PENDING_SAMPLING', expiryDate: '2027-08-01T00:00:00.000Z', createdAt: now(), updatedAt: now() };
 
-  await withTransaction([STORES.localRoles, STORES.shipments, STORES.products, STORES.batches], 'readwrite', async (tx) => {
+  const inv1: ShipmentInvoice = { id: uid(), shipmentId: s1.id, invoiceNumber: 'INV-2026-1001', invoiceDate: '2026-10-28T00:00:00.000Z', totalAmount: 12500, currency: 'USD', createdAt: now(), updatedAt: now() };
+  const inv2: ShipmentInvoice = { id: uid(), shipmentId: s2.id, invoiceNumber: 'INV-2026-1002', invoiceDate: '2026-11-05T00:00:00.000Z', totalAmount: 8700, currency: 'USD', createdAt: now(), updatedAt: now() };
+
+  const docTypes: ShipmentDocument['type'][] = ['COMMERCIAL_INVOICE', 'PACKING_LIST', 'CERTIFICATE_OF_ORIGIN', 'COA'];
+  const docs: ShipmentDocument[] = [];
+  for (const s of [s1, s2]) {
+    for (const t of docTypes) {
+      docs.push({ id: uid(), shipmentId: s.id, type: t, status: t === 'COA' && s.id === s1.id ? 'MISSING' : 'RECEIVED', receivedAt: now(), sourceReference: 'يدوي — تجريبي', createdAt: now(), updatedAt: now() });
+    }
+  }
+
+  await withTransaction([STORES.localRoles, STORES.shipments, STORES.products, STORES.batches, STORES.invoices, STORES.documents], 'readwrite', async (tx) => {
     const put = async (store: string, val: unknown) => {
       await new Promise<void>((res, rej) => {
         const r = tx.objectStore(store).put(val);
@@ -55,13 +66,14 @@ export async function seedSynthetic(): Promise<void> {
     };
     for (const r of roles) await put(STORES.localRoles, r);
     for (const s of [s1, s2, s3]) await put(STORES.shipments, s);
-    for (const p of [p1, p2]) await put(STORES.products, p);
-    for (const b of [b1, b2, b3]) await put(STORES.batches, b);
+    for (const p of [p1, p2, p3]) await put(STORES.products, p);
+    for (const b of [b1, b2, b3, b4]) await put(STORES.batches, b);
+    for (const inv of [inv1, inv2]) await put(STORES.invoices, inv);
+    for (const d of docs) await put(STORES.documents, d);
   });
 }
 
 export async function clearAllData(): Promise<void> {
-  // Dangerous — caller must confirm. Used in tests/dev only.
   const { STORE_LIST } = await import('./constants');
   const { withTransaction: wt } = await import('./indexedDb');
   await wt(STORE_LIST, 'readwrite', async (tx) => {
