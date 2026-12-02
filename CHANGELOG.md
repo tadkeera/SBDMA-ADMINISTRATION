@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [0.3.0] — 2026-12-02 — Stage 3: Core Domain & Shipment Management
+
+### Added
+- Service layer `shipmentService.ts`: shipment CRUD + unique business keys + transitions, invoice/product/batch CRUD, document upsert/verify, paper handover, receipt, bundle/counts — all with atomic IndexedDB transactions and local audit events.
+- Shipment list: search, status filter, product/batch/document/missing counters, create dialog with Import Dept disclosure.
+- Shipment detail `/shipments/[id]` with 8 tabs: Invoices, Products, Batches, Documents, Handovers, Receipts, Traceability, Local Audit — plus edit and status transition.
+- Products with product-specific temperature limits (no global threshold).
+- Batches with full Shipment → Product → Batch traceability, Packing List manual entry, batch status state machine and transitions.
+- Document registry with required/optional types, PENDING/RECEIVED/VERIFIED/REJECTED/MISSING, completeness %, missing → referred internally to Import (not returned to company).
+- Paper handover workflow (no Import integration — manual From/To with physical ref).
+- Receipt with completeness check and missing notes.
+- i18n: 40+ new keys (ar/en), validators: invoice/product/batch/document/handover/receipt schemas with Arabic messages.
+- Seed enriched (3 products/4 batches/8 docs/2 invoices).
+- Tests: 16 new shipment tests (CRUD, uniqueness, transitions, traceability, missing handling) — total 46 passing.
+
+### Notes
+- Local-only — synthetic data only, local audit not trusted centrally.
+- Stage 4 (Inspection/Lab/Cold-Chain) awaits explicit approval.
+
+## [0.2.0] — 2026-12-02 — Stage 2: Application Foundation and PWA Shell
+
+### Added
+- Next.js 15 / React 19 / TypeScript Strict / Ant Design 5 / Zod / Vitest foundation.
+- App Shell: responsive RTL sidebar (#3D52A1), header with search/locale/offline indicator, content area.
+- Dashboard with stat cards, shipments preview, expiry alerts placeholder, system status.
+- Shipments list with search/filter, Settings & Backup page, Offline page, placeholders for Lab/Quarantine/Clearance/Reports.
+- PWA: `public/manifest.json` (ar/rtl, standalone), `public/sw.js` (App Shell cache only, offline fallback, skipWaiting), icons (192/512/maskable/apple).
+- IndexedDB: `sbdma-ports-clearance-db` v1, 23 object stores with indexes, safe migrations, `openDB/withTransaction` wrapper, quota/blocked/abort handling, storage estimate.
+- Repositories: `BaseRepository` + registry for all stores, validation boundary.
+- Domain: state machines (batch/shipment/quarantine/clearance), business invariants, Zod validators, local RBAC (Deny-by-Default, workflow aids only).
+- i18n: externalized `ar`/`en` messages, `useLocale` with `dir` switching, Asia/Aden formatters.
+- Design tokens & AntD theme (#3D52A1 / #F6F6F6, radii, shadows, IBM Plex Sans Arabic / Inter).
+- Backup/Restore: JSON export with SHA-256 checksum, strict import validation, preview, path-traversal & size guards.
+- Synthetic seed data & dev helpers.
+- Tests: 30 Vitest tests (DB schema/transactions/backup + PWA manifest/SW/icons/i18n).
+- Docs: `docs/STAGE_2_REPORT.md`.
+
+### Notes
+- Local-only: IndexedDB single-device, no cross-device sharing, no trusted central audit — disclosed in UI & docs.
+- No real operational data — synthetic only.
+
+## [0.1.0] — 2026-12-02 — Stage 1: Discovery, Requirements, and Architecture Assessment
+
+### Added
+- `docs/STAGE_1_REPORT.md` with repository findings, reference UI analysis, evidence classification, proposed local-first PWA architecture, IndexedDB schema, state machines, role/permission matrix, screen map, backup/security model, test plan, risks, and delivery plan.
+- `docs/OPEN_ISSUES.md` with architecture decisions, business questions requiring confirmation, and local-only limitations.
+- Initial `README.md`.
+
+### Notes
+- Stage 1 is assessment/documentation only. No application code, database, PWA shell, or deployment was implemented.

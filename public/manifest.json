@@ -1,0 +1,58 @@
+{
+  "name": "نظام إدارة الرقابة والتفتيش — المنافذ والإفراج",
+  "short_name": "SBDMA Ports",
+  "description": "نظام إدارة الرقابة والتفتيش — المنافذ والإفراج الجمركي. تطبيق محلي أولاً يعمل دون اتصال ويستخدم IndexedDB.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "orientation": "any",
+  "theme_color": "#3D52A1",
+  "background_color": "#F6F6F6",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["business", "productivity", "government"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "الشحنات",
+      "name_en": "Shipments",
+      "url": "/shipments",
+      "description": "عرض وإدارة الشحنات"
+    },
+    {
+      "name": "لوحة التحكم",
+      "name_en": "Dashboard",
+      "url": "/",
+      "description": "لوحة التحكم التشغيلية"
+    }
+  ],
+  "handle_links": "preferred",
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
+  "edge_side_panel": {
+    "preferred_width": 400
+  }
+}
