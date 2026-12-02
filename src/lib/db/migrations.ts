@@ -9,6 +9,7 @@ import { DB_NAME, DB_VERSION, STORES } from './constants';
 export function applyMigrations(db: IDBDatabase, oldVersion: number, newVersion: number): void {
   if (oldVersion < 1 && newVersion >= 1) createV1(db);
   if (oldVersion < 2 && newVersion >= 2) createV2(db);
+  if (oldVersion < 3 && newVersion >= 3) createV3(db);
 }
 
 function createV1(db: IDBDatabase): void {
@@ -181,5 +182,34 @@ function createV2(db: IDBDatabase): void {
   }
 }
 
+function createV3(db: IDBDatabase): void {
+  // shipmentFiles — metadata separate from binary
+  if (!db.objectStoreNames.contains(STORES.shipmentFiles)) {
+    const o = db.createObjectStore(STORES.shipmentFiles, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('checksum', 'checksum', { unique: false });
+    o.createIndex('processingStatus', 'processingStatus', { unique: false });
+    o.createIndex('uploadDate', 'uploadDate', { unique: false });
+    o.createIndex('fileFormat', 'fileFormat', { unique: false });
+    o.createIndex('bundleId', 'bundleId', { unique: false });
+  }
+  // fileChunks — Blob/ArrayBuffer storage, incremental
+  if (!db.objectStoreNames.contains(STORES.fileChunks)) {
+    const o = db.createObjectStore(STORES.fileChunks, { keyPath: 'id' });
+    o.createIndex('fileId', 'fileId', { unique: false });
+    o.createIndex('chunkIndex', 'chunkIndex', { unique: false });
+    o.createIndex('fileId_chunkIndex', ['fileId', 'chunkIndex'], { unique: true });
+  }
+  // fileProcessingEvents — audit trail for files
+  if (!db.objectStoreNames.contains(STORES.fileProcessingEvents)) {
+    const o = db.createObjectStore(STORES.fileProcessingEvents, { keyPath: 'id' });
+    o.createIndex('fileId', 'fileId', { unique: false });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('eventType', 'eventType', { unique: false });
+    o.createIndex('occurredAt', 'occurredAt', { unique: false });
+  }
+}
+
 // Re-export for tests
 export { DB_NAME, DB_VERSION };
+

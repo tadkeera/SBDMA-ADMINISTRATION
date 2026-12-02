@@ -1,5 +1,5 @@
 /**
- * Domain entity types for IndexedDB — Stage 2
+ * Domain entity types for IndexedDB — Stage 2 + Stage 8 (Smart File)
  * IDs are strings (nanoid/uuid). Dates stored as ISO strings for JSON/backup portability.
  * Evidence discipline: only confirmed fields are required; unknowns are optional/configurable.
  */
@@ -352,3 +352,97 @@ export interface LocalUser extends BaseEntity {
   lastLoginAt?: IsoDateTime;
   createdBy?: string;
 }
+
+// ═════════════════════════════════════════
+// Feature A — Smart Shipment File (Stage 2+)
+// ═════════════════════════════════════════
+
+export type ShipmentFileStatus =
+  | 'UPLOADED'
+  | 'VALIDATING'
+  | 'QUEUED'
+  | 'PROCESSING'
+  | 'OCR_COMPLETED'
+  | 'AWAITING_REVIEW'
+  | 'PARTIALLY_APPROVED'
+  | 'APPROVED'
+  | 'ARCHIVED'
+  | 'FAILED'
+  | 'CANCELLED'
+  | 'NEEDS_REPROCESSING'
+  | 'REJECTED';
+
+export type ShipmentFileFormat = 'PDF' | 'JPG' | 'PNG' | 'CSV';
+
+export interface ShipmentFile extends BaseEntity {
+  /** Associated shipment — optional for draft intake */
+  shipmentId?: EntityId | null;
+  /** System shipment reference for traceability */
+  shipmentNumber?: string;
+  /** Original filename as uploaded */
+  originalFilename: string;
+  /** Safe display filename: Importer_Manufacturer_Shipment_UploadDate.ext */
+  displayFilename: string;
+  /** Actual extension derived from encoded format, not renamed */
+  fileExtension: string;
+  /** Actual MIME after signature validation */
+  mimeType: string;
+  /** Detected format */
+  fileFormat: ShipmentFileFormat;
+  /** Size in bytes */
+  fileSize: number;
+  /** SHA-256 hex of entire file */
+  checksum: string;
+  /** Number of chunks (1 if not chunked) */
+  chunkCount: number;
+  /** Chunk size used */
+  chunkSize: number;
+  /** Upload timestamp */
+  uploadDate: IsoDateTime;
+  uploadTime: IsoDateTime;
+  uploadedByRole?: string;
+  uploadedByLabel?: string;
+  /** Lifecycle */
+  processingStatus: ShipmentFileStatus;
+  /** OCR / parser version for later stages */
+  ocrEngine?: string;
+  ocrVersion?: string;
+  processingMetadata?: Record<string, unknown>;
+  /** Duplicate warning — checksum already exists */
+  duplicateOfFileId?: EntityId;
+  isDuplicate?: boolean;
+  /** Progress for UI (0-100) */
+  progress?: number;
+  /** Error message if FAILED */
+  errorMessage?: string;
+  /** For recovery — last successfully stored chunk index */
+  lastStoredChunkIndex?: number;
+  /** Derivative links (stage 4) */
+  originalFileId?: EntityId; // null for originals
+  derivativeIds?: EntityId[];
+  /** Bundle — ordering for multi-doc */
+  bundleOrder?: number;
+  /** Multi-doc bundle id */
+  bundleId?: string;
+}
+
+export interface FileChunk extends BaseEntity {
+  fileId: EntityId;
+  chunkIndex: number; // 0-based
+  totalChunks: number;
+  byteLength: number;
+  /** Blob data */
+  data: Blob;
+  /** SHA-256 of this chunk */
+  chunkChecksum?: string;
+}
+
+export interface FileProcessingEvent extends BaseEntity {
+  fileId: EntityId;
+  shipmentId?: EntityId;
+  eventType: 'UPLOADED' | 'VALIDATED' | 'CHECKSUM_COMPUTED' | 'CHUNK_STORED' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'RETRY' | 'DUPLICATE_DETECTED' | 'DELETED' | 'RENAMED';
+  actorRole?: string;
+  details?: Record<string, unknown>;
+  occurredAt: IsoDateTime;
+}
+

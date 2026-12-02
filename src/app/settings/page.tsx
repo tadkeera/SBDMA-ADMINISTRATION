@@ -1,13 +1,16 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Card, Typography, Button, Space, Alert, Tag, Descriptions, Table, Upload, Modal, Statistic, Row, Col, Divider, message } from 'antd';
-import { DownloadOutlined, UploadOutlined, SafetyCertificateOutlined, DatabaseOutlined, CloudDownloadOutlined, WarningOutlined } from '@ant-design/icons';
+import { DownloadOutlined, UploadOutlined, SafetyCertificateOutlined, DatabaseOutlined, CloudDownloadOutlined, WarningOutlined, SettingOutlined, FileZipOutlined } from '@ant-design/icons';
 import { useLocale } from '@/i18n/useLocale';
 import { tokens } from '@/ui/theme/tokens';
 import { exportBackup, validateBackup, importBackup } from '@/lib/db/backup';
 import { getStorageEstimate, isPersistentStorage } from '@/lib/db/indexedDb';
 import { DB_NAME, DB_VERSION, STORE_LIST } from '@/lib/db/constants';
 import { repos } from '@/lib/db/repositories';
+import { StorageUsageCard } from '@/ui/components/FileUpload/StorageUsageCard';
+import { FileList } from '@/ui/components/FileUpload/FileList';
+import { getMaxFileSizeMB, setMaxFileSizeMB, getStorageUsage } from '@/lib/services/fileService';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -18,6 +21,8 @@ export default function SettingsPage() {
   const [quota, setQuota] = useState<{ usage?: number; quota?: number; usageRatio?: number }>({});
   const [persistent, setPersistent] = useState<boolean | null>(null);
   const [preview, setPreview] = useState<{ file: unknown; result: Awaited<ReturnType<typeof validateBackup>> } | null>(null);
+  const [fileSettings, setFileSettings] = useState<{ maxMB: number; usage?: { usage?:number; quota?:number; usageRatio?:number; fileCount:number; totalFileBytes:number } }>({ maxMB: 100 });
+  const [filesRefresh, setFilesRefresh] = useState(0);
 
   const refresh = async () => {
     const cnts: Record<string, number> = {};
@@ -28,6 +33,11 @@ export default function SettingsPage() {
     setCounts(cnts);
     setQuota(await getStorageEstimate());
     setPersistent(await isPersistentStorage());
+    try {
+      const maxMB = await getMaxFileSizeMB();
+      const u = await getStorageUsage();
+      setFileSettings({ maxMB, usage: u });
+    } catch {}
   };
 
   useEffect(() => { refresh(); }, []);
@@ -119,6 +129,32 @@ export default function SettingsPage() {
           </Card>
         </Col>
       </Row>
+
+      {/* File Storage Settings — Stage 2 */}
+      <Card title={<><FileZipOutlined /> إعدادات الملفات الذكية — Smart File Storage</>} style={{ borderRadius: tokens.radius.lg, marginTop: 16 }}>
+        <Row gutter={[16,16]}>
+          <Col xs={24} lg={12}>
+            <StorageUsageCard />
+            <Card size="small" style={{ marginTop:12, borderRadius:10 }}>
+              <Text strong style={{ fontSize:12 }}>الحد الأقصى لحجم الرفع:</Text>
+              <div style={{ display:'flex', gap:8, marginTop:8, flexWrap:'wrap' }}>
+                {[50,100,200,300,500].map(v=> (
+                  <Button key={v} size="small" type={fileSettings.maxMB===v ? 'primary':'default'} onClick={async()=>{
+                    try { await setMaxFileSizeMB(v); msgApi.success(`تم تحديث الحد إلى ${v} MB`); refresh(); } catch(e){ msgApi.error((e as Error).message); }
+                  }}>{v} MB</Button>
+                ))}
+                <Tag color="blue" style={{ marginTop:2 }}>الحالي: {fileSettings.maxMB} MB</Tag>
+              </div>
+              <Alert type="info" showIcon message="500 MB يتطلب فحص الحصة — قد لا تدعمه جميع الأجهزة/المتصفحات. الحد الافتراضي الآمن 100 MB." style={{ marginTop:8, borderRadius:8, fontSize:11 }} />
+            </Card>
+          </Col>
+          <Col xs={24} lg={12}>
+            <Card size="small" title="جميع الملفات المرفوعة" style={{ borderRadius:10 }}>
+              <FileList refreshKey={filesRefresh} onRefresh={()=> setFilesRefresh(x=>x+1)} />
+            </Card>
+          </Col>
+        </Row>
+      </Card>
 
       <Modal
         open={!!preview}
