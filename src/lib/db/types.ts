@@ -534,3 +534,41 @@ export interface ExtractionField extends BaseEntity {
   reviewNote?: string;
 }
 
+// ── Review & Optimization (Stage 4) ──────────
+
+export type SectionReviewStatus = 'PENDING' | 'DRAFT' | 'APPROVED' | 'REJECTED' | 'NEEDS_CORRECTION';
+
+export interface SectionReview extends BaseEntity {
+  fileId: EntityId;
+  extractionResultId?: EntityId;
+  sectionId: string; // e.g. importer_manufacturer
+  sectionLabelAr: string;
+  sectionLabelEn?: string;
+  status: SectionReviewStatus;
+  // Per-field overrides (editable by authorized user)
+  fieldEdits?: Record<string, { normalizedValue: string; rawValue?: string; note?: string }>;
+  reviewedByRole?: string;
+  reviewedAt?: IsoDateTime;
+  reviewNote?: string;
+  // History preserved as audit events
+  previousStatuses?: { status: SectionReviewStatus; at: IsoDateTime; by: string; note?: string }[];
+}
+
+export type DerivativeType = 'OPTIMIZED_PDF' | 'COMPRESSED_IMAGE' | 'THUMBNAIL' | 'VIEWER_PDF';
+
+export interface FileDerivative extends BaseEntity {
+  originalFileId: EntityId;
+  derivativeType: DerivativeType;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  checksum: string;
+  // Blob stored separately as FileChunk-like? For now small derivatives inline as Blob
+  data?: Blob;
+  settings: Record<string, unknown>; // e.g. { quality: 80, rotation: 90, compression: 'medium' }
+  originalSize: number;
+  savedPercent: number;
+  previewUrl?: string; // object URL cache
+  createdByRole?: string;
+}
+

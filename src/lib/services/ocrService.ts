@@ -72,10 +72,8 @@ export async function recognizeImage(blob: Blob, opts?: { lang?:string; preproce
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const Tesseract: any = await import('tesseract.js');
       if (Tesseract.recognize) {
-        const { data } = await Tesseract.recognize(processed, lang, {
-          // @ts-ignore
-          logger: ()=>{},
-        });
+        const tOpts = { logger: (()=>{}) as unknown as never };
+        const { data } = await Tesseract.recognize(processed, lang, tOpts as never);
         const raw = (data.text as string) || '';
         const confidence = Math.round((data.confidence as number) || 0);
         const bboxes = (data.words as Array<{ text:string; bbox:{x0:number;y0:number;x1:number;y1:number}; confidence:number }>|undefined)?.map(w=> ({

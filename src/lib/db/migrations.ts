@@ -11,6 +11,7 @@ export function applyMigrations(db: IDBDatabase, oldVersion: number, newVersion:
   if (oldVersion < 2 && newVersion >= 2) createV2(db);
   if (oldVersion < 3 && newVersion >= 3) createV3(db);
   if (oldVersion < 4 && newVersion >= 4) createV4(db);
+  if (oldVersion < 5 && newVersion >= 5) createV5(db);
 }
 
 function createV1(db: IDBDatabase): void {
@@ -229,6 +230,21 @@ function createV4(db: IDBDatabase): void {
     o.createIndex('fileId', 'fileId', { unique: false });
     o.createIndex('shipmentId', 'shipmentId', { unique: false });
     o.createIndex('status', 'status', { unique: false });
+  }
+}
+
+function createV5(db: IDBDatabase): void {
+  if (!db.objectStoreNames.contains(STORES.sectionReviews)) {
+    const o = db.createObjectStore(STORES.sectionReviews, { keyPath: 'id' });
+    o.createIndex('fileId', 'fileId', { unique: false });
+    o.createIndex('sectionId', 'sectionId', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
+    o.createIndex('fileId_sectionId', ['fileId', 'sectionId'], { unique: true });
+  }
+  if (!db.objectStoreNames.contains(STORES.fileDerivatives)) {
+    const o = db.createObjectStore(STORES.fileDerivatives, { keyPath: 'id' });
+    o.createIndex('originalFileId', 'originalFileId', { unique: false });
+    o.createIndex('derivativeType', 'derivativeType', { unique: false });
   }
 }
 
