@@ -245,6 +245,7 @@ export interface QuarantineCase extends BaseEntity {
   conditionsAr?: string;
   supportingDocumentIds?: EntityId[];
   releaseMemoId?: EntityId;
+  releasedAt?: IsoDateTime;
 }
 
 export interface QuarantineSeal extends BaseEntity {

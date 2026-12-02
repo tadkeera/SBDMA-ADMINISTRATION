@@ -185,6 +185,96 @@ export const temperatureRecordSchema = z.object({
   updatedAt: z.string(),
 });
 
+// ── Stage 5 ────────────────────────────
+export const quarantineCaseSchema = z.object({
+  id: z.string().min(1),
+  shipmentId: z.string().min(1),
+  batchId: z.string().min(1),
+  productId: z.string().min(1),
+  source: z.enum(['IMPORT_CONDITION','CONTROL_INSPECTION']),
+  status: z.enum(['ACTIVE','RELEASED','ESCALATED']),
+  reasonAr: z.string().min(3).max(1000),
+  authorityRole: z.string().min(1),
+  quantity: z.number().positive().max(1_000_000_000),
+  storageLocation: z.string().max(200).optional(),
+  quarantinedAt: z.string(),
+  conditionsAr: z.string().max(2000).optional(),
+  supportingDocumentIds: z.array(z.string()).max(20).optional(),
+  releaseMemoId: z.string().optional(),
+  releasedAt: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const quarantineSealSchema = z.object({
+  id: z.string().min(1),
+  quarantineCaseId: z.string().min(1),
+  sealNumber: z.string().max(40).optional(),
+  appliedAt: z.string(),
+  location: z.string().max(200).optional(),
+  notes: z.string().max(500).optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const quarantineVisitSchema = z.object({
+  id: z.string().min(1),
+  quarantineCaseId: z.string().min(1),
+  visitedAt: z.string(),
+  officerRole: z.string().min(1),
+  sealsChecked: z.boolean(),
+  quantitiesChecked: z.boolean(),
+  findingsAr: z.string().max(2000).optional(),
+  warehouseRepPresent: z.boolean().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const clearanceMemoSchema = z.object({
+  id: z.string().min(1),
+  shipmentId: z.string().min(1),
+  memoType: z.enum(['TEMPORARY','FINAL']),
+  memoNumber: z.string().min(2).max(40),
+  issueDate: z.string(),
+  expiryDate: z.string().optional(),
+  status: z.enum(['DRAFT','SIGNED_CONTROL','APPROVED_DG','ISSUED','EXPIRED','SUPERSEDED']),
+  importRequestNumber: z.string().max(40).optional(),
+  importApprovalNumber: z.string().max(40).optional(),
+  batchScopes: z.array(z.object({ batchId: z.string().min(1), quantity: z.number().positive() })).min(1).max(100).optional(),
+  purposeConfigurable: z.string().max(200).optional(),
+  signedByControlAt: z.string().optional(),
+  approvedByDGAt: z.string().optional(),
+  allowsCommercialCirculation: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+}).refine((d) => d.memoType !== 'TEMPORARY' || d.allowsCommercialCirculation === false, { message: 'الإفراج المؤقت لا يُصرّح بالتداول التجاري', path: ['allowsCommercialCirculation'] });
+
+export const approvalSchema = z.object({
+  id: z.string().min(1),
+  entityType: z.string().min(1),
+  entityId: z.string().min(1),
+  approverRole: z.string().min(1),
+  decision: z.enum(['APPROVED','REJECTED','RECOMMENDED','RETURNED']),
+  decidedAt: z.string(),
+  reasonAr: z.string().max(1000).optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const regulatoryDecisionSchema = z.object({
+  id: z.string().min(1),
+  shipmentId: z.string().min(1),
+  batchId: z.string().optional(),
+  decisionType: z.enum(['TEMP_CLEARANCE','FINAL_CLEARANCE','REJECTION','QUARANTINE','QUARANTINE_RELEASE','RETEST','CASE_CLOSURE']),
+  decidedAt: z.string(),
+  decidedByRole: z.string().min(1),
+  reasonAr: z.string().max(1000).optional(),
+  evidenceRefs: z.array(z.string()).max(20).optional(),
+  supersedesId: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
 export const fileUploadSchema = z.object({
   name: z.string().min(1).max(255),
   type: z.string().min(1),

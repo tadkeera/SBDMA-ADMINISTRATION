@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] — 2026-12-02 — Stage 5: Quarantine, Clearance, Expiry & Closure
+
+### Added
+- Validators: quarantineCase/seal/visit, clearanceMemo, approval, regulatoryDecision schemas + TEMP allowCommercial refine + oneMonthExpiry/isExpired guards.
+- Services: quarantineService (IMPORT_CONDITION full-quantity + CONTROL_INSPECTION with inspectionId, active-duplicate block, seals, unannounced visits, release with CONTROL_DIRECTOR/DG approvals + batch→RELEASED_FROM_QUARANTINE atomic), clearanceService (TEMP vs FINAL with one-month expiry, FINAL strict batchScopes/quantity/lab/active-quarantine blocks, memoNumber unique, role-gated SIGNED_CONTROL→APPROVED_DG→ISSUED, checkAndExpireMemos, canCloseShipment/closeShipment with pending/active/pending-lab blocks).
+- Shipment detail: 3 new tabs — Quarantine (source, seals, visits, release), Clearance (TEMP/FINAL, status, batchScopes, approvals, expiry), Closure (closure rules, canClose check, close action) — total 14 tabs.
+- Aggregated pages: `/quarantine` (all cases with active/visits stats) + `/clearance` (all memos with expired/issued stats + manual expire check) + dashboard expiring ≤7d alert with checkAndExpire on load.
+- i18n: 40+ new keys (Stage 5 ar/en), types: QuarantineCase releasedAt.
+- Tests: 14 new stage5 tests (full-quantity, inspection-required, seals optional, visits without rep, release role gates, TEMP expiry, FINAL blocks, multiple FINAL, role transitions, expiry, purposeConfigurable, closure blocks/success) — total 73 passing.
+
+### Notes
+- No invented fine amount — expiry alert only.
+- Local-only, synthetic data only.
+
 ## [0.4.0] — 2026-12-02 — Stage 4: Inspection, Sampling, Laboratory & Cold Chain
 
 ### Added
