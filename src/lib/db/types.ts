@@ -1,0 +1,341 @@
+/**
+ * Domain entity types for IndexedDB — Stage 2
+ * IDs are strings (nanoid/uuid). Dates stored as ISO strings for JSON/backup portability.
+ * Evidence discipline: only confirmed fields are required; unknowns are optional/configurable.
+ */
+
+// ── Common ──────────────────────────────
+export type IsoDateTime = string; // ISO 8601
+export type EntityId = string;
+
+export interface BaseEntity {
+  id: EntityId;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+export interface ActorContext {
+  /** Local role label — NOT secure identity */
+  actorRole: string;
+  actorLabel?: string;
+  deviceId?: string;
+}
+
+// ── Shipment ───────────────────────────
+export type ShipmentStatus =
+  | 'DRAFT'
+  | 'DOCUMENTS_RECEIVED'
+  | 'UNDER_INSPECTION'
+  | 'LAB_TESTING'
+  | 'QUARANTINED'
+  | 'TEMP_CLEARED'
+  | 'FINAL_CLEARED_PARTIAL'
+  | 'FINAL_CLEARED'
+  | 'CLOSED'
+  | 'REJECTED';
+
+export interface Shipment extends BaseEntity {
+  shipmentNumber: string; // unique business key
+  portId?: string;
+  portNameAr?: string;
+  originCountry?: string;
+  importerName?: string;
+  status: ShipmentStatus;
+  importApprovalNumber?: string;
+  importApprovalDate?: IsoDateTime;
+  clearanceIssueDate?: IsoDateTime;
+  clearanceExpiryDate?: IsoDateTime; // +1 month logic
+  notes?: string;
+}
+
+// ── Invoice / Product / Batch ──────────
+export interface ShipmentInvoice extends BaseEntity {
+  shipmentId: EntityId;
+  invoiceNumber: string;
+  invoiceDate?: IsoDateTime;
+  totalAmount?: number;
+  currency?: string;
+}
+
+export interface Product extends BaseEntity {
+  shipmentId: EntityId;
+  productCode?: string;
+  nameAr: string;
+  nameEn?: string;
+  manufacturer?: string;
+  /** Product-specific temp limits — no global threshold */
+  tempMinC?: number;
+  tempMaxC?: number;
+  tempUnit?: 'C';
+}
+
+export type BatchStatus =
+  | 'PENDING_INSPECTION'
+  | 'PENDING_SAMPLING'
+  | 'LAB_TESTING'
+  | 'QUARANTINED'
+  | 'TEMP_CLEARED'
+  | 'FINAL_CLEARED'
+  | 'REJECTED'
+  | 'RELEASED_FROM_QUARANTINE';
+
+export interface Batch extends BaseEntity {
+  shipmentId: EntityId;
+  productId: EntityId;
+  batchNumber: string;
+  quantity: number;
+  unit?: string;
+  expiryDate?: IsoDateTime;
+  manufacturingDate?: IsoDateTime;
+  status: BatchStatus;
+}
+
+// ── Documents ──────────────────────────
+export type DocumentType =
+  | 'IMPORT_REQUEST'
+  | 'DIRECTOR_INSTRUCTION'
+  | 'HANDOVER_RECORD'
+  | 'COMMERCIAL_INVOICE'
+  | 'PACKING_LIST'
+  | 'CERTIFICATE_OF_ORIGIN'
+  | 'COA'
+  | 'SHIPPING_DOCUMENT'
+  | 'CONTAINER_DOCUMENT'
+  | 'INSPECTION_REPORT'
+  | 'SAMPLING_RECORD'
+  | 'LAB_REPORT'
+  | 'TEMPERATURE_REPORT'
+  | 'QUARANTINE_REPORT'
+  | 'QUARANTINE_VISIT_REPORT'
+  | 'QUARANTINE_RELEASE_MEMO'
+  | 'TEMP_CLEARANCE_MEMO'
+  | 'FINAL_CLEARANCE_MEMO'
+  | 'OTHER';
+
+export type DocumentStatus = 'PENDING' | 'RECEIVED' | 'VERIFIED' | 'REJECTED' | 'MISSING';
+
+export interface ShipmentDocument extends BaseEntity {
+  shipmentId: EntityId;
+  type: DocumentType;
+  titleAr?: string;
+  status: DocumentStatus;
+  receivedAt?: IsoDateTime;
+  verifiedByRole?: string;
+  sourceReference?: string; // who entered, from which paper
+  fileName?: string;
+  fileType?: string;
+  fileSize?: number;
+  storageKey?: string; // if blob stored elsewhere
+  checklistItems?: { labelAr: string; labelEn?: string; checked: boolean }[];
+}
+
+export interface DocumentReceipt extends BaseEntity {
+  shipmentId: EntityId;
+  physicalRefNumber?: string;
+  receivedAt: IsoDateTime;
+  receivedByRole: string;
+  fromDept?: string;
+  toDept?: string;
+  documentIds: EntityId[];
+  completenessChecked: boolean;
+  missingNotes?: string;
+}
+
+export interface HandoverRecord extends BaseEntity {
+  shipmentId: EntityId;
+  fromDept: string;
+  toDept: string;
+  handoverAt: IsoDateTime;
+  handedByRole?: string;
+  receivedByRole?: string;
+  physicalFileRef?: string;
+  notes?: string;
+}
+
+// ── Inspection / Sample / Lab ──────────
+export interface Inspection extends BaseEntity {
+  shipmentId: EntityId;
+  batchId?: EntityId; // if batch-specific
+  inspectorRole: string;
+  inspectedAt: IsoDateTime;
+  portLocation?: string;
+  summary?: string;
+  hasViolation: boolean;
+}
+
+export interface InspectionFinding extends BaseEntity {
+  inspectionId: EntityId;
+  batchId?: EntityId;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  descriptionAr: string;
+  evidenceRef?: string;
+}
+
+export type SampleStatus = 'COLLECTED' | 'TRANSFERRED' | 'IN_LAB' | 'REPORTED' | 'RETEST';
+
+export interface Sample extends BaseEntity {
+  shipmentId: EntityId;
+  batchId: EntityId;
+  productId: EntityId;
+  sampleCode: string;
+  status: SampleStatus;
+  collectedAt: IsoDateTime;
+  collectedByRole?: string;
+}
+
+export interface SampleTransfer extends BaseEntity {
+  sampleId: EntityId;
+  transferredAt: IsoDateTime;
+  fromRole?: string;
+  toDept: string; // Laboratory
+  notes?: string;
+}
+
+export interface LabReport extends BaseEntity {
+  shipmentId: EntityId;
+  batchId: EntityId;
+  sampleId: EntityId;
+  reportNumber: string;
+  issuedAt: IsoDateTime;
+  issuedByRole: string;
+  overallResult: 'ACCEPTED' | 'REJECTED' | 'CONDITIONAL' | 'PENDING';
+  /** Immutable: new version for retest */
+  currentVersion: number;
+}
+
+export interface LabResultVersion extends BaseEntity {
+  labReportId: EntityId;
+  batchId: EntityId;
+  version: number;
+  issuedAt: IsoDateTime;
+  result: 'ACCEPTED' | 'REJECTED' | 'CONDITIONAL';
+  detailsAr?: string;
+  retestReason?: string;
+  decidedByRole: string; // Laboratory only
+}
+
+// ── Cold Chain ─────────────────────────
+export interface TemperatureRecord extends BaseEntity {
+  shipmentId: EntityId;
+  batchId?: EntityId;
+  productId?: EntityId;
+  recordedAt: IsoDateTime;
+  loggerId?: string;
+  readings: { at: IsoDateTime; tempC: number }[];
+  excursionDetected: boolean;
+  reportRef?: string;
+  reviewedByRole?: string;
+}
+
+// ── Quarantine ─────────────────────────
+export type QuarantineSource = 'IMPORT_CONDITION' | 'CONTROL_INSPECTION';
+export type QuarantineStatus = 'ACTIVE' | 'RELEASED' | 'ESCALATED';
+
+export interface QuarantineCase extends BaseEntity {
+  shipmentId: EntityId;
+  batchId: EntityId;
+  productId: EntityId;
+  source: QuarantineSource;
+  status: QuarantineStatus;
+  reasonAr: string;
+  authorityRole: string;
+  quantity: number; // For IMPORT_CONDITION: must equal full batch qty
+  storageLocation?: string;
+  quarantinedAt: IsoDateTime;
+  conditionsAr?: string;
+  supportingDocumentIds?: EntityId[];
+  releaseMemoId?: EntityId;
+}
+
+export interface QuarantineSeal extends BaseEntity {
+  quarantineCaseId: EntityId;
+  sealNumber?: string; // optional/configurable per spec
+  appliedAt: IsoDateTime;
+  location?: string;
+  notes?: string;
+}
+
+export interface QuarantineVisit extends BaseEntity {
+  quarantineCaseId: EntityId;
+  visitedAt: IsoDateTime;
+  officerRole: string;
+  sealsChecked: boolean;
+  quantitiesChecked: boolean;
+  findingsAr?: string;
+  // Warehouse rep signature NOT required by default
+  warehouseRepPresent?: boolean;
+}
+
+// ── Clearance ──────────────────────────
+export type ClearanceMemoType = 'TEMPORARY' | 'FINAL';
+export type ClearanceMemoStatus = 'DRAFT' | 'SIGNED_CONTROL' | 'APPROVED_DG' | 'ISSUED' | 'EXPIRED' | 'SUPERSEDED';
+
+export interface ClearanceMemo extends BaseEntity {
+  shipmentId: EntityId;
+  memoType: ClearanceMemoType;
+  memoNumber: string;
+  issueDate: IsoDateTime;
+  expiryDate?: IsoDateTime; // +1 month for clearance
+  status: ClearanceMemoStatus;
+  importRequestNumber?: string;
+  importApprovalNumber?: string;
+  // For FINAL: exact batch scope
+  batchScopes?: { batchId: EntityId; quantity: number }[];
+  purposeConfigurable?: string; // REQUIRES CONFIRMATION
+  signedByControlAt?: IsoDateTime;
+  approvedByDGAt?: IsoDateTime;
+  allowsCommercialCirculation: boolean; // false for TEMPORARY
+}
+
+export interface Approval extends BaseEntity {
+  entityType: string; // e.g. 'ClearanceMemo' | 'LabReport' | 'QuarantineRelease'
+  entityId: EntityId;
+  approverRole: string;
+  decision: 'APPROVED' | 'REJECTED' | 'RECOMMENDED' | 'RETURNED';
+  decidedAt: IsoDateTime;
+  reasonAr?: string;
+}
+
+export interface RegulatoryDecision extends BaseEntity {
+  shipmentId: EntityId;
+  batchId?: EntityId;
+  decisionType: 'TEMP_CLEARANCE' | 'FINAL_CLEARANCE' | 'REJECTION' | 'QUARANTINE' | 'QUARANTINE_RELEASE' | 'RETEST' | 'CASE_CLOSURE';
+  decidedAt: IsoDateTime;
+  decidedByRole: string;
+  reasonAr?: string;
+  evidenceRefs?: string[];
+  // Never overwrite: new decision record supersedes via reference
+  supersedesId?: EntityId;
+}
+
+// ── Audit / Settings / Roles ───────────
+export interface AuditEvent extends BaseEntity {
+  entityType: string;
+  entityId: EntityId;
+  action: string;
+  actorRole: string;
+  actorLabel?: string;
+  occurredAt: IsoDateTime;
+  before?: unknown;
+  after?: unknown;
+  reason?: string;
+  documentRefs?: string[];
+  /** Disclosure */
+  isLocalOnly: true;
+}
+
+export interface AppSettings {
+  key: string; // PK
+  value: unknown;
+  updatedAt: IsoDateTime;
+}
+
+export interface LocalRole {
+  id: EntityId;
+  roleCode: string; // e.g. 'CONTROL_INSPECTOR'
+  labelAr: string;
+  labelEn?: string;
+  capabilities: string[];
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}

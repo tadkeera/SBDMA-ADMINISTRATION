@@ -1,0 +1,180 @@
+import { DB_NAME, DB_VERSION, STORES } from './constants';
+
+/**
+ * Migrations — safe upgrade paths.
+ * v1: initial schema. Future versions add stores/indexes without deleting.
+ * Never delete stores/records during upgrade without backup.
+ */
+
+export function applyMigrations(db: IDBDatabase, oldVersion: number, newVersion: number): void {
+  // v1 — initial
+  if (oldVersion < 1 && newVersion >= 1) {
+    createV1(db);
+  }
+  // v2+ example placeholder (keep for future)
+  // if (oldVersion < 2 && newVersion >= 2) { ... }
+}
+
+function createV1(db: IDBDatabase): void {
+  // shipments
+  if (!db.objectStoreNames.contains(STORES.shipments)) {
+    const s = db.createObjectStore(STORES.shipments, { keyPath: 'id' });
+    s.createIndex('shipmentNumber', 'shipmentNumber', { unique: true });
+    s.createIndex('status', 'status', { unique: false });
+    s.createIndex('portId', 'portId', { unique: false });
+    s.createIndex('createdAt', 'createdAt', { unique: false });
+  }
+  // invoices
+  if (!db.objectStoreNames.contains(STORES.invoices)) {
+    const o = db.createObjectStore(STORES.invoices, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('invoiceNumber', 'invoiceNumber', { unique: false });
+  }
+  // products
+  if (!db.objectStoreNames.contains(STORES.products)) {
+    const o = db.createObjectStore(STORES.products, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('productCode', 'productCode', { unique: false });
+  }
+  // batches
+  if (!db.objectStoreNames.contains(STORES.batches)) {
+    const o = db.createObjectStore(STORES.batches, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('productId', 'productId', { unique: false });
+    o.createIndex('batchNumber', 'batchNumber', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
+  }
+  // documents
+  if (!db.objectStoreNames.contains(STORES.documents)) {
+    const o = db.createObjectStore(STORES.documents, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('type', 'type', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
+  }
+  // documentReceipts
+  if (!db.objectStoreNames.contains(STORES.documentReceipts)) {
+    const o = db.createObjectStore(STORES.documentReceipts, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('receivedAt', 'receivedAt', { unique: false });
+  }
+  // handoverRecords
+  if (!db.objectStoreNames.contains(STORES.handoverRecords)) {
+    const o = db.createObjectStore(STORES.handoverRecords, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('handoverAt', 'handoverAt', { unique: false });
+  }
+  // inspections
+  if (!db.objectStoreNames.contains(STORES.inspections)) {
+    const o = db.createObjectStore(STORES.inspections, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('inspectedAt', 'inspectedAt', { unique: false });
+  }
+  // inspectionFindings
+  if (!db.objectStoreNames.contains(STORES.inspectionFindings)) {
+    const o = db.createObjectStore(STORES.inspectionFindings, { keyPath: 'id' });
+    o.createIndex('inspectionId', 'inspectionId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('severity', 'severity', { unique: false });
+  }
+  // samples
+  if (!db.objectStoreNames.contains(STORES.samples)) {
+    const o = db.createObjectStore(STORES.samples, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('sampleCode', 'sampleCode', { unique: true });
+    o.createIndex('status', 'status', { unique: false });
+  }
+  // sampleTransfers
+  if (!db.objectStoreNames.contains(STORES.sampleTransfers)) {
+    const o = db.createObjectStore(STORES.sampleTransfers, { keyPath: 'id' });
+    o.createIndex('sampleId', 'sampleId', { unique: false });
+    o.createIndex('transferredAt', 'transferredAt', { unique: false });
+  }
+  // labReports
+  if (!db.objectStoreNames.contains(STORES.labReports)) {
+    const o = db.createObjectStore(STORES.labReports, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('reportNumber', 'reportNumber', { unique: true });
+    o.createIndex('issuedAt', 'issuedAt', { unique: false });
+  }
+  // labResultVersions
+  if (!db.objectStoreNames.contains(STORES.labResultVersions)) {
+    const o = db.createObjectStore(STORES.labResultVersions, { keyPath: 'id' });
+    o.createIndex('labReportId', 'labReportId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('version', 'version', { unique: false });
+    o.createIndex('issuedAt', 'issuedAt', { unique: false });
+  }
+  // temperatureRecords
+  if (!db.objectStoreNames.contains(STORES.temperatureRecords)) {
+    const o = db.createObjectStore(STORES.temperatureRecords, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('recordedAt', 'recordedAt', { unique: false });
+  }
+  // quarantineCases
+  if (!db.objectStoreNames.contains(STORES.quarantineCases)) {
+    const o = db.createObjectStore(STORES.quarantineCases, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
+    o.createIndex('source', 'source', { unique: false });
+  }
+  // quarantineSeals
+  if (!db.objectStoreNames.contains(STORES.quarantineSeals)) {
+    const o = db.createObjectStore(STORES.quarantineSeals, { keyPath: 'id' });
+    o.createIndex('quarantineCaseId', 'quarantineCaseId', { unique: false });
+    o.createIndex('sealNumber', 'sealNumber', { unique: false });
+  }
+  // quarantineVisits
+  if (!db.objectStoreNames.contains(STORES.quarantineVisits)) {
+    const o = db.createObjectStore(STORES.quarantineVisits, { keyPath: 'id' });
+    o.createIndex('quarantineCaseId', 'quarantineCaseId', { unique: false });
+    o.createIndex('visitedAt', 'visitedAt', { unique: false });
+  }
+  // clearanceMemos
+  if (!db.objectStoreNames.contains(STORES.clearanceMemos)) {
+    const o = db.createObjectStore(STORES.clearanceMemos, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('memoType', 'memoType', { unique: false });
+    o.createIndex('issueDate', 'issueDate', { unique: false });
+    o.createIndex('expiryDate', 'expiryDate', { unique: false });
+  }
+  // approvals
+  if (!db.objectStoreNames.contains(STORES.approvals)) {
+    const o = db.createObjectStore(STORES.approvals, { keyPath: 'id' });
+    o.createIndex('entityType', 'entityType', { unique: false });
+    o.createIndex('entityId', 'entityId', { unique: false });
+    o.createIndex('decidedAt', 'decidedAt', { unique: false });
+  }
+  // regulatoryDecisions
+  if (!db.objectStoreNames.contains(STORES.regulatoryDecisions)) {
+    const o = db.createObjectStore(STORES.regulatoryDecisions, { keyPath: 'id' });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('decisionType', 'decisionType', { unique: false });
+    o.createIndex('decidedAt', 'decidedAt', { unique: false });
+  }
+  // auditEvents
+  if (!db.objectStoreNames.contains(STORES.auditEvents)) {
+    const o = db.createObjectStore(STORES.auditEvents, { keyPath: 'id' });
+    o.createIndex('entityType', 'entityType', { unique: false });
+    o.createIndex('entityId', 'entityId', { unique: false });
+    o.createIndex('actorRole', 'actorRole', { unique: false });
+    o.createIndex('occurredAt', 'occurredAt', { unique: false });
+  }
+  // appSettings (key-based)
+  if (!db.objectStoreNames.contains(STORES.appSettings)) {
+    db.createObjectStore(STORES.appSettings, { keyPath: 'key' });
+  }
+  // localRoles
+  if (!db.objectStoreNames.contains(STORES.localRoles)) {
+    const o = db.createObjectStore(STORES.localRoles, { keyPath: 'id' });
+    o.createIndex('roleCode', 'roleCode', { unique: true });
+  }
+}
+
+// Re-export for tests
+export { DB_NAME, DB_VERSION };
