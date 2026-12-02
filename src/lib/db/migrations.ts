@@ -12,6 +12,7 @@ export function applyMigrations(db: IDBDatabase, oldVersion: number, newVersion:
   if (oldVersion < 3 && newVersion >= 3) createV3(db);
   if (oldVersion < 4 && newVersion >= 4) createV4(db);
   if (oldVersion < 5 && newVersion >= 5) createV5(db);
+  if (oldVersion < 6 && newVersion >= 6) createV6(db);
 }
 
 function createV1(db: IDBDatabase): void {
@@ -245,6 +246,54 @@ function createV5(db: IDBDatabase): void {
     const o = db.createObjectStore(STORES.fileDerivatives, { keyPath: 'id' });
     o.createIndex('originalFileId', 'originalFileId', { unique: false });
     o.createIndex('derivativeType', 'derivativeType', { unique: false });
+  }
+}
+
+function createV6(db: IDBDatabase): void {
+  if (!db.objectStoreNames.contains(STORES.governorates)) {
+    const o = db.createObjectStore(STORES.governorates, { keyPath: 'id' });
+    o.createIndex('code', 'code', { unique: true });
+    o.createIndex('isActive', 'isActive', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.warehouses)) {
+    const o = db.createObjectStore(STORES.warehouses, { keyPath: 'id' });
+    o.createIndex('code', 'code', { unique: true });
+    o.createIndex('governorateId', 'governorateId', { unique: false });
+    o.createIndex('isActive', 'isActive', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportRequests)) {
+    const o = db.createObjectStore(STORES.transportRequests, { keyPath: 'id' });
+    o.createIndex('requestNumber', 'requestNumber', { unique: true });
+    o.createIndex('status', 'status', { unique: false });
+    o.createIndex('sourceGovernorateId', 'sourceGovernorateId', { unique: false });
+    o.createIndex('destinationGovernorateId', 'destinationGovernorateId', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.transportRequestLines)) {
+    const o = db.createObjectStore(STORES.transportRequestLines, { keyPath: 'id' });
+    o.createIndex('requestId', 'requestId', { unique: false });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('productId', 'productId', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.batchLedgerEntries)) {
+    const o = db.createObjectStore(STORES.batchLedgerEntries, { keyPath: 'id' });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('productId', 'productId', { unique: false });
+    o.createIndex('shipmentId', 'shipmentId', { unique: false });
+    o.createIndex('entryType', 'entryType', { unique: false });
+    o.createIndex('idempotencyKey', 'idempotencyKey', { unique: true });
+    o.createIndex('occurredAt', 'occurredAt', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.batchReservations)) {
+    const o = db.createObjectStore(STORES.batchReservations, { keyPath: 'id' });
+    o.createIndex('batchId', 'batchId', { unique: false });
+    o.createIndex('requestId', 'requestId', { unique: false });
+    o.createIndex('status', 'status', { unique: false });
+    o.createIndex('idempotencyKey', 'idempotencyKey', { unique: true });
+  }
+  if (!db.objectStoreNames.contains(STORES.batchBalanceProjections)) {
+    const o = db.createObjectStore(STORES.batchBalanceProjections, { keyPath: 'id' });
+    o.createIndex('batchId', 'batchId', { unique: true });
+    o.createIndex('productId', 'productId', { unique: false });
   }
 }
 

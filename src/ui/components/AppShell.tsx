@@ -5,6 +5,7 @@ import {
   DashboardOutlined, FileTextOutlined, ExperimentOutlined, LockOutlined,
   SafetyCertificateOutlined, BarChartOutlined, SettingOutlined, MenuOutlined,
   BellOutlined, SearchOutlined, InboxOutlined, WifiOutlined, TeamOutlined, LoginOutlined, LogoutOutlined,
+  SwapOutlined,
 } from '@ant-design/icons';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -21,6 +22,7 @@ function navItems(t: (k: string) => string) {
   return [
     { key: '/', icon: <DashboardOutlined />, label: t('navDashboard') },
     { key: '/shipments', icon: <InboxOutlined />, label: t('navShipments') },
+    { key: '/transit', icon: <SwapOutlined />, label: 'Transit Ledger / النقل' },
     { key: '/lab', icon: <ExperimentOutlined />, label: t('navLab') },
     { key: '/quarantine', icon: <LockOutlined />, label: t('navQuarantine') },
     { key: '/clearance', icon: <SafetyCertificateOutlined />, label: t('navClearance') },

@@ -12,6 +12,8 @@ import type {
   ShipmentFile, FileChunk, FileProcessingEvent,
   FilePage, FileCsvRow, ExtractionResult,
   SectionReview, FileDerivative,
+  Governorate, Warehouse, TransportRequest, TransportRequestLine,
+  BatchLedgerEntry, BatchReservation, BatchBalanceProjection,
 } from '../types';
 
 export const repos = {
@@ -47,6 +49,13 @@ export const repos = {
   extractionResults: new BaseRepository<ExtractionResult>(STORES.extractionResults),
   sectionReviews: new BaseRepository<SectionReview>(STORES.sectionReviews),
   fileDerivatives: new BaseRepository<FileDerivative>(STORES.fileDerivatives),
+  governorates: new BaseRepository<Governorate>(STORES.governorates),
+  warehouses: new BaseRepository<Warehouse>(STORES.warehouses),
+  transportRequests: new BaseRepository<TransportRequest>(STORES.transportRequests),
+  transportRequestLines: new BaseRepository<TransportRequestLine>(STORES.transportRequestLines),
+  batchLedgerEntries: new BaseRepository<BatchLedgerEntry>(STORES.batchLedgerEntries),
+  batchReservations: new BaseRepository<BatchReservation>(STORES.batchReservations),
+  batchBalanceProjections: new BaseRepository<BatchBalanceProjection>(STORES.batchBalanceProjections),
 } as const;
 
 export type Repos = typeof repos;
