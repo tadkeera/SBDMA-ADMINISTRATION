@@ -246,8 +246,8 @@ describe('Stage 2 — Upload & storage', () => {
 
   it('IndexedDB version is 4 with 30 stores', async () => {
     const db = await openDB();
-    expect(db.version).toBe(6);
-    expect(STORE_LIST.length).toBe(39);
+    expect(db.version).toBe(7);
+    expect(STORE_LIST.length).toBe(51);
     expect(db.objectStoreNames.contains('shipmentFiles')).toBe(true);
     expect(db.objectStoreNames.contains('fileChunks')).toBe(true);
   });

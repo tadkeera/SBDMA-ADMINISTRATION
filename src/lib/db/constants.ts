@@ -3,7 +3,7 @@
  * Centralized DB name/version/stores. Never scatter.
  */
 export const DB_NAME = 'sbdma-ports-clearance-db';
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;
 
 /** All object stores — must stay in sync with migrations.ts */
 export const STORES = {
@@ -50,6 +50,19 @@ export const STORES = {
   batchLedgerEntries: 'batchLedgerEntries',
   batchReservations: 'batchReservations',
   batchBalanceProjections: 'batchBalanceProjections',
+  // QR Permits & Physical Execution (Stage 6)
+  transportPermits: 'transportPermits',
+  permitAllocations: 'permitAllocations',
+  transportVehicles: 'transportVehicles',
+  vehicleInspections: 'vehicleInspections',
+  transportMovements: 'transportMovements',
+  transportMovementLines: 'transportMovementLines',
+  transportRoutes: 'transportRoutes',
+  transportCheckpoints: 'transportCheckpoints',
+  checkpointEvents: 'checkpointEvents',
+  transportReceipts: 'transportReceipts',
+  transportReceiptLines: 'transportReceiptLines',
+  transportIncidents: 'transportIncidents',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];

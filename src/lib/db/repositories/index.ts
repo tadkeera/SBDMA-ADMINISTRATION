@@ -14,6 +14,9 @@ import type {
   SectionReview, FileDerivative,
   Governorate, Warehouse, TransportRequest, TransportRequestLine,
   BatchLedgerEntry, BatchReservation, BatchBalanceProjection,
+  TransportPermit, PermitAllocation, TransportVehicle, VehicleInspection,
+  TransportMovement, TransportMovementLine, TransportRoute, TransportCheckpoint,
+  CheckpointEvent, TransportReceipt, TransportReceiptLine, TransportIncident,
 } from '../types';
 
 export const repos = {
@@ -56,6 +59,18 @@ export const repos = {
   batchLedgerEntries: new BaseRepository<BatchLedgerEntry>(STORES.batchLedgerEntries),
   batchReservations: new BaseRepository<BatchReservation>(STORES.batchReservations),
   batchBalanceProjections: new BaseRepository<BatchBalanceProjection>(STORES.batchBalanceProjections),
+  transportPermits: new BaseRepository<TransportPermit>(STORES.transportPermits),
+  permitAllocations: new BaseRepository<PermitAllocation>(STORES.permitAllocations),
+  transportVehicles: new BaseRepository<TransportVehicle>(STORES.transportVehicles),
+  vehicleInspections: new BaseRepository<VehicleInspection>(STORES.vehicleInspections),
+  transportMovements: new BaseRepository<TransportMovement>(STORES.transportMovements),
+  transportMovementLines: new BaseRepository<TransportMovementLine>(STORES.transportMovementLines),
+  transportRoutes: new BaseRepository<TransportRoute>(STORES.transportRoutes),
+  transportCheckpoints: new BaseRepository<TransportCheckpoint>(STORES.transportCheckpoints),
+  checkpointEvents: new BaseRepository<CheckpointEvent>(STORES.checkpointEvents),
+  transportReceipts: new BaseRepository<TransportReceipt>(STORES.transportReceipts),
+  transportReceiptLines: new BaseRepository<TransportReceiptLine>(STORES.transportReceiptLines),
+  transportIncidents: new BaseRepository<TransportIncident>(STORES.transportIncidents),
 } as const;
 
 export type Repos = typeof repos;
