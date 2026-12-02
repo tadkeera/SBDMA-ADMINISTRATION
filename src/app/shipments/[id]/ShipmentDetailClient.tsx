@@ -12,6 +12,7 @@ import { getShipmentBundle, updateShipment, transitionShipment, addInvoice, upda
 import { createInspection, addFinding, deleteFinding, createSample, transitionSample, deleteSample, createSampleTransfer, getInspectionsForShipment, computeSampleCoverage } from '@/lib/services/inspectionService';
 import { createLabReport, addLabResultVersion, getLabHistoryForShipment, createTemperatureRecord, reviewTemperatureRecord, getTemperatureRecordsForShipment } from '@/lib/services/labService';
 import { ShipmentForm } from '@/ui/components/ShipmentForm';
+import { ShipmentTransitTab } from '@/ui/components/Transit/ShipmentTransitTab';
 import { QuarantineTab } from '@/ui/components/QuarantineTab';
 import { ClearanceTab } from '@/ui/components/ClearanceTab';
 import { ClosureTab } from '@/ui/components/ClosureTab';
@@ -725,6 +726,7 @@ export function ShipmentDetailClient({ id }: { id: string }) {
             { key: 'coldchain', label: <><FireOutlined /> {t('coldChain')}</>, children: <ColdChainTab shipmentId={id} products={bundle.products as Product[]} batches={bundle.batches as Batch[]} onReload={load} /> },
             { key: 'handovers', label: <><SwapRightOutlined /> {t('handovers')} ({bundle.handovers.length})</>, children: <HandoversTab shipmentId={id} handovers={bundle.handovers as HandoverRecord[]} onReload={load} /> },
             { key: 'receipts', label: <><SafetyCertificateOutlined /> {t('receipts')} ({bundle.receipts.length})</>, children: <ReceiptsTab shipmentId={id} receipts={bundle.receipts as DocumentReceipt[]} documents={bundle.documents as ShipmentDocument[]} onReload={load} /> },
+            { key: 'transit', label: <><SwapRightOutlined /> النقل ودفتر التشغيلات</>, children: <ShipmentTransitTab shipmentId={id} products={bundle.products as Product[]} batches={bundle.batches as Batch[]} onReload={load} /> },
             { key: 'quarantine', label: <><LockOutlined /> {t('quarantine')}</>, children: <QuarantineTab shipmentId={id} batches={bundle.batches as Batch[]} onReload={load} /> },
             { key: 'clearance', label: <><SafetyCertificateOutlined /> {t('clearance')}</>, children: <ClearanceTab shipmentId={id} batches={bundle.batches as Batch[]} onReload={load} /> },
             { key: 'closure', label: <><CheckCircleOutlined /> {t('closure')}</>, children: <ClosureTab shipmentId={id} shipment={s as unknown as Shipment} onReload={load} /> },
