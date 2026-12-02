@@ -30,18 +30,18 @@ beforeEach(async () => {
 });
 
 describe('IndexedDB schema', () => {
-  it('creates all 23 object stores', async () => {
+  it('creates all 24 object stores', async () => {
     const db = await openDB();
     for (const s of STORE_LIST) {
       expect(db.objectStoreNames.contains(s), `missing store ${s}`).toBe(true);
     }
-    expect(STORE_LIST.length).toBe(23);
+    expect(STORE_LIST.length).toBe(24);
   });
 
   it('has correct db name/version', async () => {
     const db = await openDB();
     expect(db.name).toBe(DB_NAME);
-    expect(db.version).toBe(DB_VERSION);
+    expect(db.version).toBe(2);
   });
 
   it('has unique index on shipments.shipmentNumber', async () => {

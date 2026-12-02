@@ -340,3 +340,13 @@ export interface LocalRole {
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
 }
+
+export interface LocalUser extends BaseEntity {
+  username: string; // unique, lowercased
+  displayName: string;
+  roleCode: string;
+  passwordHash: string; // SHA-256 hex
+  isActive: boolean;
+  lastLoginAt?: IsoDateTime;
+  createdBy?: string;
+}

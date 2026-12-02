@@ -3,7 +3,7 @@
  * Centralized DB name/version/stores. Never scatter.
  */
 export const DB_NAME = 'sbdma-ports-clearance-db';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 /** All object stores for v1 — must stay in sync with migrations.ts */
 export const STORES = {
@@ -30,6 +30,7 @@ export const STORES = {
   auditEvents: 'auditEvents',
   appSettings: 'appSettings',
   localRoles: 'localRoles',
+  localUsers: 'localUsers',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];

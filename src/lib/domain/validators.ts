@@ -275,6 +275,27 @@ export const regulatoryDecisionSchema = z.object({
   updatedAt: z.string(),
 });
 
+export const localUserSchema = z.object({
+  id: z.string().min(1),
+  username: z.string().min(3).max(30).regex(/^[a-z0-9._-]+$/, 'اسم المستخدم أحرف صغيرة/أرقام فقط'),
+  displayName: z.string().min(2).max(60),
+  roleCode: z.string().min(1),
+  passwordHash: z.string().length(64),
+  isActive: z.boolean(),
+  lastLoginAt: z.string().optional(),
+  createdBy: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export const localRoleSchema = z.object({
+  id: z.string().min(1),
+  roleCode: z.string().min(2).max(40),
+  labelAr: z.string().min(2).max(80),
+  labelEn: z.string().max(80).optional(),
+  capabilities: z.array(z.string()).min(1),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
 export const fileUploadSchema = z.object({
   name: z.string().min(1).max(255),
   type: z.string().min(1),
