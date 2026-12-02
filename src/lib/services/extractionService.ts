@@ -306,8 +306,8 @@ export function computeCER(ref:string, hyp:string): number {
   return dp[m][n]/Math.max(m,1);
 }
 export function computeWER(ref:string, hyp:string): number {
-  const rw = ref.trim().split(/\\s+/).filter(Boolean);
-  const hw = hyp.trim().split(/\\s+/).filter(Boolean);
+  const rw = ref.trim().split(/\s+/).filter(Boolean);
+  const hw = hyp.trim().split(/\s+/).filter(Boolean);
   const m=rw.length, n=hw.length;
   const dp = Array(m+1).fill(0).map(()=> Array(n+1).fill(0));
   for(let i=0;i<=m;i++) dp[i][0]=i;

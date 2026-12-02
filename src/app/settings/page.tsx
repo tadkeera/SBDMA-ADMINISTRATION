@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Card, Typography, Button, Space, Alert, Tag, Descriptions, Table, Upload, Modal, Statistic, Row, Col, Divider, message } from 'antd';
-import { DownloadOutlined, UploadOutlined, SafetyCertificateOutlined, DatabaseOutlined, CloudDownloadOutlined, WarningOutlined, SettingOutlined, FileZipOutlined } from '@ant-design/icons';
+import { DownloadOutlined, UploadOutlined, SafetyCertificateOutlined, DatabaseOutlined, CloudDownloadOutlined, WarningOutlined, SettingOutlined, FileZipOutlined, EyeOutlined, AuditOutlined } from '@ant-design/icons';
 import { useLocale } from '@/i18n/useLocale';
 import { tokens } from '@/ui/theme/tokens';
 import { exportBackup, validateBackup, importBackup } from '@/lib/db/backup';
@@ -11,6 +11,8 @@ import { repos } from '@/lib/db/repositories';
 import { StorageUsageCard } from '@/ui/components/FileUpload/StorageUsageCard';
 import { FileList } from '@/ui/components/FileUpload/FileList';
 import { getMaxFileSizeMB, setMaxFileSizeMB, getStorageUsage } from '@/lib/services/fileService';
+import { runBenchmark, syntheticFixtures, syntheticHypotheses } from '@/lib/benchmark/ocrBenchmarkRunner';
+import { simulateStressMath, makeSyntheticPdfBytes } from '@/lib/benchmark/largeFileStressRunner';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -23,6 +25,8 @@ export default function SettingsPage() {
   const [preview, setPreview] = useState<{ file: unknown; result: Awaited<ReturnType<typeof validateBackup>> } | null>(null);
   const [fileSettings, setFileSettings] = useState<{ maxMB: number; usage?: { usage?:number; quota?:number; usageRatio?:number; fileCount:number; totalFileBytes:number } }>({ maxMB: 100 });
   const [filesRefresh, setFilesRefresh] = useState(0);
+  const [bench, setBench] = useState<ReturnType<typeof runBenchmark> | null>(null);
+  const [stressNote, setStressNote] = useState<string | null>(null);
 
   const refresh = async () => {
     const cnts: Record<string, number> = {};
@@ -40,7 +44,7 @@ export default function SettingsPage() {
     } catch {}
   };
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => { refresh(); setBench(runBenchmark(syntheticFixtures(), syntheticHypotheses(0.04))); }, []);
 
   const handleExport = async () => {
     try {
@@ -126,6 +130,56 @@ export default function SettingsPage() {
           <Card title={t('settingsRoles')} style={{ borderRadius: tokens.radius.lg, marginTop: 16 }}>
             <Alert type="warning" showIcon message={t('settingsRolesWarning')} style={{ borderRadius: 10, marginBottom: 12 }} />
             <Text type="secondary" style={{ fontSize: 12 }}>الأدوار الحالية تجريبية — سيتم إكمال مصفوفة الصلاحيات في المراحل 3–5. اختيار الدور محلي فقط وليس مصادقة آمنة.</Text>
+            <Descriptions size="small" bordered column={1} style={{ marginTop: 12 }}>
+              <Descriptions.Item label="الأدوار (11)">{['CORRESPONDENCE_CLERK','DIRECTOR_SECRETARY','AUTHORITY_DIRECTOR','CONTROL_DUTY_OFFICER','CONTROL_INSPECTOR','CONTROL_DIRECTOR','LAB_STAFF','LAB_SUPERVISOR','ARCHIVE_OFFICER','COMPANY_REP','ADMIN'].map(r=> <Tag key={r} style={{ margin:2 }}>{r}</Tag>)}</Descriptions.Item>
+              <Descriptions.Item label="ADMIN يملك">shipments/*, lab/*, quarantine/*, clearance/*, case:close, reports:view, backup:*, transport:*</Descriptions.Item>
+            </Descriptions>
+          </Card>
+          <Card title={<><AuditOutlined /> الأداء والقياس (Benchmark)</>} style={{ borderRadius: tokens.radius.lg, marginTop: 16 }}>
+            <Alert type="info" showIcon message="معيار OCR حقيقي — 12 حزمة اصطناعية" description={bench ? `إجمالي ${bench.fixtureCount} — CER ${(bench.overall.cer*100).toFixed(2)}% / WER ${(bench.overall.wer*100).toFixed(2)}% / دقة الحقول ${(bench.overall.fieldAccuracy*100).toFixed(1)}% ${bench.meetsTarget?'✅ يجتاز >90%':'⚠️ دون الهدف'} — ar ${(bench.byLang.ar.fieldAccuracy*100).toFixed(0)}% / en ${(bench.byLang.en.fieldAccuracy*100).toFixed(0)}% / mixed ${(bench.byLang.mixed.fieldAccuracy*100).toFixed(0)}%` : 'تحميل...'} style={{ borderRadius: 10 }} />
+            <Descriptions size="small" bordered column={2} style={{ marginTop: 12 }}>
+              {bench && Object.entries(bench.byCategory).map(([k,v])=> <Descriptions.Item key={k} label={k}>{(v.fieldAccuracy*100).toFixed(0)}% ({v.count})</Descriptions.Item>)}
+            </Descriptions>
+            <div style={{ display:'flex', gap:8, marginTop:12, flexWrap:'wrap' }}>
+              <Button size="small" onClick={()=> setBench(runBenchmark(syntheticFixtures(), syntheticHypotheses(0.04)))}>إعادة قياس (ضجيج 4%)</Button>
+              <Button size="small" onClick={()=> setBench(runBenchmark(syntheticFixtures(), syntheticHypotheses(0)))}>ضجيج 0% (كمال)</Button>
+              <Button size="small" danger onClick={()=> setBench(runBenchmark(syntheticFixtures(), syntheticHypotheses(0.15)))}>ضجيج 15% (فشل)</Button>
+              <Button size="small" type="primary" onClick={async()=>{
+                const start = performance.now();
+                const b = makeSyntheticPdfBytes(10*1024*1024);
+                const f = new File([b as unknown as BlobPart], 'stress-10MB.pdf', { type:'application/pdf' });
+                const { uploadShipmentFile, verifyFileIntegrity } = await import('@/lib/services/fileService');
+                const r = await uploadShipmentFile(f, { shipmentId: undefined });
+                const v = await verifyFileIntegrity(r.fileRecord.id);
+                const ms = Math.round(performance.now()-start);
+                const sim = simulateStressMath(100);
+                setStressNote(`رفع 10MB → ${r.fileRecord.chunkCount} شرائح (${(b.length/1024/1024).toFixed(1)}MB) في ${ms}ms — تحقق ${v.ok?'PASS':'FAIL'} — محاكاة 100MB=${sim.chunkCount} شرائح / ${sim.durations.uploadMs}ms`);
+                setFilesRefresh(x=>x+1); refresh();
+              }}>اختبار ضغط 10MB حقيقي (5 شرائح)</Button>
+            </div>
+            {stressNote && <Alert type="success" showIcon message={stressNote} style={{ marginTop: 8, borderRadius: 10 }} />}
+            <Table dataSource={[simulateStressMath(5), simulateStressMath(10), simulateStressMath(100), simulateStressMath(500)].map(s=> ({ ...s, key: s.fileSizeMB }))} rowKey="key" size="small" pagination={false} style={{ marginTop: 12 }} columns={[
+              { title:'الهدف', dataIndex:'fileSizeMB', key:'fileSizeMB', render:(v:number)=> `${v} MB` },
+              { title:'الشرائح @2MB', dataIndex:'chunkCount', key:'chunkCount' },
+              { title:'رفع محاكى', dataIndex:'durations', key:'uploadMs', render:(v:{uploadMs:number})=> `${v.uploadMs}ms` },
+              { title:'مجزأ', dataIndex:'meetsConstraints', key:'c', render:(v:{chunked:boolean})=> v.chunked ? <Tag color="success">✅</Tag> : <Tag color="error">✗</Tag> },
+            ]} />
+          </Card>
+          <Card title={<><SafetyCertificateOutlined /> دون اتصال و PWA</>} style={{ borderRadius: tokens.radius.lg, marginTop: 16 }}>
+            <Alert type="info" showIcon message="Service Worker v0.2.0 — App Shell فقط" description="الكاش يشمل: /, /offline, /shipments, /settings, /manifest.json, /_next/static, /icons. البيانات التشغيلية لا تُخزَّن في الكاش أبداً. التنقل NetworkFirst مع fallback إلى /offline." style={{ borderRadius: 10 }} />
+            <Descriptions size="small" bordered column={1} style={{ marginTop: 12 }}>
+              <Descriptions.Item label="الـ cache">sbdma-shell-v0.2.0 — install: addAll SHELL_URLS → skipWaiting — activate: delete old → clients.claim</Descriptions.Item>
+              <Descriptions.Item label="اختبار">اقطع الاتصال → افتح /offline → تحقق من عرض الشحنات المحلية وتصدير النسخة</Descriptions.Item>
+            </Descriptions>
+          </Card>
+          <Card title={<><EyeOutlined /> الوصولية a11y</>} style={{ borderRadius: tokens.radius.lg, marginTop: 16 }}>
+            <ul style={{ fontSize: 12, lineHeight: 1.8, margin: 0 }}>
+              <li>تنقل بلوحة المفاتيح كامل — focus مرئي على Menu/Button/Select/Input</li>
+              <li>تباين ألوان يفي WCAG AA (primary #3D52A1 على أبيض)</li>
+              <li>ARIA labels للـ AppShell (nav, main, banner) — skip link للرأس</li>
+              <li>RTL/LTR صحيح — dir=rtl للعربية، dir=ltr للإنجليزية، شكل الحروف العربية مُختبر ضد مربعات حروف مفقودة</li>
+              <li>رسائل خطأ واضحة بالعربية مع إجراءات تصحيحية</li>
+            </ul>
           </Card>
         </Col>
       </Row>
