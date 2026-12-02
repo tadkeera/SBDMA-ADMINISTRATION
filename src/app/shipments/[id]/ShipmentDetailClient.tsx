@@ -18,6 +18,9 @@ import { ClosureTab } from '@/ui/components/ClosureTab';
 import { UploadShipmentFile } from '@/ui/components/FileUpload/UploadShipmentFile';
 import { FileList } from '@/ui/components/FileUpload/FileList';
 import { StorageUsageCard } from '@/ui/components/FileUpload/StorageUsageCard';
+import { ReviewWorkspace } from '@/ui/components/ReviewWorkspace/ReviewWorkspace';
+import { OptimizationPanel } from '@/ui/components/FileProcessing/OptimizationPanel';
+import { FileViewer } from '@/ui/components/FileViewer/FileViewer';
 import type { Shipment, ShipmentInvoice, Product, Batch, ShipmentDocument, HandoverRecord, DocumentReceipt, Inspection, InspectionFinding, Sample, SampleTransfer, LabReport, LabResultVersion, TemperatureRecord } from '@/lib/db/types';
 import { repos } from '@/lib/db/repositories';
 import dayjs from 'dayjs';
@@ -547,21 +550,103 @@ function ShipmentFilesTab({ shipmentId, onReload }: { shipmentId: string; onRelo
   const [msgApi, ctx] = message.useMessage();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
+  const [viewerFile, setViewerFile] = useState<{ id:string; format:string; displayName:string } | null>(null);
+  const [activeSubTab, setActiveSubTab] = useState('files');
+
+  // Load first file for review/optimize defaults
+  const handleFilesRefresh = async ()=>{
+    setRefreshKey(x=>x+1);
+    // Auto pick first file if none selected
+    try {
+      const { listFilesForShipment } = await import('@/lib/services/fileService');
+      const files = await listFilesForShipment(shipmentId);
+      if (files.length && !selectedFileId) setSelectedFileId(files[0].id);
+    } catch {}
+    onReload();
+  };
+
+  useEffect(()=>{ handleFilesRefresh(); }, [shipmentId]);
+
   return (
     <div>
       {ctx}
       <Alert type="info" showIcon message="الملفات الذكية — رفع آمن" description="رفع PDF/JPG/PNG/CSV مع تحقق بالتواقيع، بصمة SHA-256، تخزين مجزأ، كشف تكرار، واسم عرض آمن. لن يتم الكتابة فوق الأصل." style={{ marginBottom:12, borderRadius:12 }} />
-      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:12 }}>
-        <Text type="secondary">إدارة ملفات هذه الشحنة</Text>
-        <Button type="primary" icon={<UploadOutlined />} onClick={()=> setUploadOpen(true)}>رفع ملف الشحنة / Upload Shipment File</Button>
+      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:12, flexWrap:'wrap', gap:8 }}>
+        <Text type="secondary">إدارة ملفات هذه الشحنة — 4 مراحل: ملفات / مراجعة / تحسين / عارض</Text>
+        <Space>
+          <Button type="primary" icon={<UploadOutlined />} onClick={()=> setUploadOpen(true)}>رفع ملف الشحنة / Upload Shipment File</Button>
+          {selectedFileId && <Button icon={<EyeOutlined />} onClick={async()=>{
+            const { getFileById } = await import('@/lib/services/fileService');
+            const f = await getFileById(selectedFileId) as unknown as { id:string; fileFormat:string; displayFilename:string } | undefined;
+            if(f) setViewerFile({ id:f.id, format:f.fileFormat, displayName:f.displayFilename });
+          }}>فتح ملف الشحنة / Open Shipment File</Button>}
+        </Space>
       </div>
-      <FileList shipmentId={shipmentId} refreshKey={refreshKey} onRefresh={()=> { setRefreshKey(x=>x+1); onReload(); }} />
-      <div style={{ marginTop:16 }}><StorageUsageCard /></div>
+
+      <Tabs
+        activeKey={activeSubTab}
+        onChange={setActiveSubTab}
+        items={[
+          {
+            key:'files', label: 'الملفات (A1-A2-A7)', children: (
+              <div>
+                <FileList shipmentId={shipmentId} refreshKey={refreshKey} onRefresh={handleFilesRefresh} />
+                <div style={{ marginTop:16 }}><StorageUsageCard /></div>
+                <div style={{ marginTop:8 }}>
+                  <Text type="secondary" style={{ fontSize:11 }}>اختر ملفاً لمراجعته أو تحسينه أو عرضه — النقر على “استخراج” يفتح لوحة الاستخراج، و”فتح ملف الشحنة” يفتح العارض الكامل.</Text>
+                  <Space style={{ marginTop:8 }}>
+                    {selectedFileId && <Tag color="processing">الملف المختار: {selectedFileId.slice(0,12)}...</Tag>}
+                    <Button size="small" onClick={async()=>{
+                      const { listFilesForShipment } = await import('@/lib/services/fileService');
+                      const files = await listFilesForShipment(shipmentId);
+                      if(files[0]) setSelectedFileId(files[0].id);
+                    }}>تحديد أول ملف</Button>
+                  </Space>
+                </div>
+              </div>
+            )
+          },
+          {
+            key:'review', label: 'مساحة المراجعة (A5)', children: (
+              selectedFileId ? <ReviewWorkspace fileId={selectedFileId} shipmentId={shipmentId} onFinalized={()=> msgApi.success('اكتملت المراجعة — بانتظار الترحيل اليدوي للسجلات الرسمية (لا ترحيل تلقائي)')} />
+              : <Alert type="warning" showIcon message="اختر ملفاً أولاً" description="ارفع ملفاً ثم اختره من تبويب الملفات لبدء المراجعة." />
+            )
+          },
+          {
+            key:'optimize', label: 'تحسين غير متلف (A6)', children: (
+              selectedFileId ? <OptimizationPanel fileId={selectedFileId} fileFormat={(reviewsFileFormat(selectedFileId) || 'PDF')} />
+              : <Alert type="warning" showIcon message="اختر ملفاً للتحسين" />
+            )
+          },
+          {
+            key:'viewer', label: 'العارض الرقمي (A9)', children: (
+              viewerFile ? <FileViewer fileId={viewerFile.id} fileFormat={viewerFile.format} displayFilename={viewerFile.displayName} shipmentId={shipmentId} />
+              : selectedFileId ? <Button type="primary" icon={<EyeOutlined />} onClick={async()=>{
+                const { getFileById } = await import('@/lib/services/fileService');
+                const f = await getFileById(selectedFileId) as unknown as { id:string; fileFormat:string; displayFilename:string } | undefined;
+                if(f) setViewerFile({ id:f.id, format:f.fileFormat, displayName:f.displayFilename });
+              }}>فتح العارض للملف المختار</Button>
+              : <Alert type="info" showIcon message="العارض الرقمي — PDF/صور/CSV" description="يعرض الحزمة مرتبة مع مصغرات، تكبير، تدوير، بحث OCR، وتحميل كسول." />
+            )
+          },
+        ]}
+      />
+
       <Modal open={uploadOpen} onCancel={()=> setUploadOpen(false)} footer={null} title={<><UploadOutlined style={{ marginInlineEnd:8 }}/>رفع ملف الشحنة</>} width={640} destroyOnClose>
         <UploadShipmentFile shipmentId={shipmentId} onUploaded={()=> { setRefreshKey(x=>x+1); setUploadOpen(false); onReload(); msgApi.success(t('savedSuccess')); }} />
       </Modal>
+
+      <Modal open={!!viewerFile} onCancel={()=> setViewerFile(null)} footer={null} width={1220} style={{ top:20 }} destroyOnClose title={<><EyeOutlined style={{ marginInlineEnd:8 }}/>فتح ملف الشحنة — {viewerFile?.displayName}</>}>
+        {viewerFile && <FileViewer fileId={viewerFile.id} fileFormat={viewerFile.format} displayFilename={viewerFile.displayName} shipmentId={shipmentId} />}
+      </Modal>
     </div>
   );
+}
+
+function reviewsFileFormat(fileId:string): string {
+  // sync helper — will be replaced by async load; default PDF
+  return 'PDF';
 }
 
 // ── Main Detail ────────────────────────

@@ -1,9 +1,9 @@
 /**
- * IndexedDB constants — Stage 4 OCR + Smart File
+ * IndexedDB constants — Stage 5 Review & Viewer
  * Centralized DB name/version/stores. Never scatter.
  */
 export const DB_NAME = 'sbdma-ports-clearance-db';
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 /** All object stores — must stay in sync with migrations.ts */
 export const STORES = {
@@ -39,6 +39,9 @@ export const STORES = {
   filePages: 'filePages',
   fileCsvRows: 'fileCsvRows',
   extractionResults: 'extractionResults',
+  // Review & Optimization (Stage 4)
+  sectionReviews: 'sectionReviews',
+  fileDerivatives: 'fileDerivatives',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];

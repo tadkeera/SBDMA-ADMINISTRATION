@@ -11,6 +11,7 @@ import type {
   Approval, RegulatoryDecision, AuditEvent, AppSettings, LocalRole, LocalUser,
   ShipmentFile, FileChunk, FileProcessingEvent,
   FilePage, FileCsvRow, ExtractionResult,
+  SectionReview, FileDerivative,
 } from '../types';
 
 export const repos = {
@@ -44,6 +45,8 @@ export const repos = {
   filePages: new BaseRepository<FilePage>(STORES.filePages),
   fileCsvRows: new BaseRepository<FileCsvRow>(STORES.fileCsvRows),
   extractionResults: new BaseRepository<ExtractionResult>(STORES.extractionResults),
+  sectionReviews: new BaseRepository<SectionReview>(STORES.sectionReviews),
+  fileDerivatives: new BaseRepository<FileDerivative>(STORES.fileDerivatives),
 } as const;
 
 export type Repos = typeof repos;
