@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Card, Tabs, Descriptions, Typography, Tag, Button, Table, Space, Alert, Modal, Form, Input, InputNumber, Select, DatePicker, message, Popconfirm, Timeline, Divider, Statistic, Row, Col } from 'antd';
-import { ArrowLeftOutlined, EditOutlined, PlusOutlined, DeleteOutlined, FileTextOutlined, InboxOutlined, ShopOutlined, SafetyCertificateOutlined, SwapRightOutlined, ExperimentOutlined, FireOutlined, EyeOutlined, LockOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, EditOutlined, PlusOutlined, DeleteOutlined, FileTextOutlined, InboxOutlined, ShopOutlined, SafetyCertificateOutlined, SwapRightOutlined, ExperimentOutlined, FireOutlined, EyeOutlined, LockOutlined, CheckCircleOutlined, UploadOutlined, FileZipOutlined } from '@ant-design/icons';
 import Link from 'next/link';
 import { useLocale } from '@/i18n/useLocale';
 import { tokens } from '@/ui/theme/tokens';
@@ -15,6 +15,9 @@ import { ShipmentForm } from '@/ui/components/ShipmentForm';
 import { QuarantineTab } from '@/ui/components/QuarantineTab';
 import { ClearanceTab } from '@/ui/components/ClearanceTab';
 import { ClosureTab } from '@/ui/components/ClosureTab';
+import { UploadShipmentFile } from '@/ui/components/FileUpload/UploadShipmentFile';
+import { FileList } from '@/ui/components/FileUpload/FileList';
+import { StorageUsageCard } from '@/ui/components/FileUpload/StorageUsageCard';
 import type { Shipment, ShipmentInvoice, Product, Batch, ShipmentDocument, HandoverRecord, DocumentReceipt, Inspection, InspectionFinding, Sample, SampleTransfer, LabReport, LabResultVersion, TemperatureRecord } from '@/lib/db/types';
 import { repos } from '@/lib/db/repositories';
 import dayjs from 'dayjs';
@@ -538,7 +541,31 @@ function ColdChainTab({ shipmentId, products, batches, onReload }: { shipmentId:
   );
 }
 
+
+function ShipmentFilesTab({ shipmentId, onReload }: { shipmentId: string; onReload: () => void }) {
+  const { t } = useLocale();
+  const [msgApi, ctx] = message.useMessage();
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  return (
+    <div>
+      {ctx}
+      <Alert type="info" showIcon message="الملفات الذكية — رفع آمن" description="رفع PDF/JPG/PNG/CSV مع تحقق بالتواقيع، بصمة SHA-256، تخزين مجزأ، كشف تكرار، واسم عرض آمن. لن يتم الكتابة فوق الأصل." style={{ marginBottom:12, borderRadius:12 }} />
+      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:12 }}>
+        <Text type="secondary">إدارة ملفات هذه الشحنة</Text>
+        <Button type="primary" icon={<UploadOutlined />} onClick={()=> setUploadOpen(true)}>رفع ملف الشحنة / Upload Shipment File</Button>
+      </div>
+      <FileList shipmentId={shipmentId} refreshKey={refreshKey} onRefresh={()=> { setRefreshKey(x=>x+1); onReload(); }} />
+      <div style={{ marginTop:16 }}><StorageUsageCard /></div>
+      <Modal open={uploadOpen} onCancel={()=> setUploadOpen(false)} footer={null} title={<><UploadOutlined style={{ marginInlineEnd:8 }}/>رفع ملف الشحنة</>} width={640} destroyOnClose>
+        <UploadShipmentFile shipmentId={shipmentId} onUploaded={()=> { setRefreshKey(x=>x+1); setUploadOpen(false); onReload(); msgApi.success(t('savedSuccess')); }} />
+      </Modal>
+    </div>
+  );
+}
+
 // ── Main Detail ────────────────────────
+
 export function ShipmentDetailClient({ id }: { id: string }) {
   const { t, locale } = useLocale();
   const [msgApi, ctx] = message.useMessage();
@@ -602,6 +629,7 @@ export function ShipmentDetailClient({ id }: { id: string }) {
         <Tabs
           defaultActiveKey="invoices"
           items={[
+            { key: 'files', label: <><FileZipOutlined /> الملفات الذكية</>, children: <ShipmentFilesTab shipmentId={id} onReload={load} /> },
             { key: 'invoices', label: <><FileTextOutlined /> {t('invoices')} ({bundle.invoices.length})</>, children: <InvoicesTab shipmentId={id} invoices={bundle.invoices as ShipmentInvoice[]} onReload={load} /> },
             { key: 'products', label: <><ShopOutlined /> {t('products')} ({bundle.products.length})</>, children: <ProductsTab shipmentId={id} products={bundle.products as Product[]} onReload={load} /> },
             { key: 'batches', label: <><InboxOutlined /> {t('batches')} ({bundle.batches.length})</>, children: <BatchesTab shipmentId={id} batches={bundle.batches as Batch[]} products={bundle.products as Product[]} onReload={load} /> },
