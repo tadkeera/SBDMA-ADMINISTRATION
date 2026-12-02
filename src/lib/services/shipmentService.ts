@@ -108,10 +108,10 @@ export async function deleteInvoice(id: string, actorRole = 'CONTROL_DUTY_OFFICE
 }
 
 // ── Products ───────────────────────────
-export async function addProduct(shipmentId: string, data: { productCode?: string; nameAr: string; nameEn?: string; manufacturer?: string; tempMinC?: number; tempMaxC?: number }, actorRole = 'CONTROL_DUTY_OFFICER'): Promise<Product> {
+export async function addProduct(shipmentId: string, data: { productCode?: string; nameAr: string; nameEn?: string; scientificName?: string; manufacturer?: string; tempMinC?: number; tempMaxC?: number }, actorRole = 'CONTROL_DUTY_OFFICER'): Promise<Product> {
   await repos.shipments.getOrThrow(shipmentId);
   const t = nowIso();
-  const p: Product = { id: newId('prd-'), shipmentId, productCode: data.productCode?.trim(), nameAr: data.nameAr.trim(), nameEn: data.nameEn, manufacturer: data.manufacturer, tempMinC: data.tempMinC, tempMaxC: data.tempMaxC, tempUnit: data.tempMinC != null || data.tempMaxC != null ? 'C' : undefined, createdAt: t, updatedAt: t };
+  const p: Product = { id: newId('prd-'), shipmentId, productCode: data.productCode?.trim(), nameAr: data.nameAr.trim(), nameEn: data.nameEn, scientificName: data.scientificName?.trim(), manufacturer: data.manufacturer, tempMinC: data.tempMinC, tempMaxC: data.tempMaxC, tempUnit: data.tempMinC != null || data.tempMaxC != null ? 'C' : undefined, createdAt: t, updatedAt: t };
   productSchema.parse(p);
   await withTransaction([STORES.products, STORES.auditEvents], 'readwrite', async (tx) => {
     await reqToPromise(tx.objectStore(STORES.products).put(p));

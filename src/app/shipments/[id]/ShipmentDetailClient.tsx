@@ -72,8 +72,8 @@ function ProductsTab({ shipmentId, products, onReload }: { shipmentId: string; p
   const [form] = Form.useForm();
   const handle = async (vals: Record<string, unknown>) => {
     try {
-      if (editing) await updateProduct(editing.id, { nameAr: vals.nameAr as string, nameEn: vals.nameEn as string, productCode: vals.productCode as string, manufacturer: vals.manufacturer as string, tempMinC: vals.tempMinC as number, tempMaxC: vals.tempMaxC as number });
-      else await addProduct(shipmentId, { nameAr: vals.nameAr as string, nameEn: vals.nameEn as string, productCode: vals.productCode as string, manufacturer: vals.manufacturer as string, tempMinC: vals.tempMinC as number, tempMaxC: vals.tempMaxC as number });
+      if (editing) await updateProduct(editing.id, { nameAr: vals.nameAr as string, nameEn: vals.nameEn as string, scientificName: vals.scientificName as string, productCode: vals.productCode as string, manufacturer: vals.manufacturer as string, tempMinC: vals.tempMinC as number, tempMaxC: vals.tempMaxC as number });
+      else await addProduct(shipmentId, { nameAr: vals.nameAr as string, nameEn: vals.nameEn as string, scientificName: vals.scientificName as string, productCode: vals.productCode as string, manufacturer: vals.manufacturer as string, tempMinC: vals.tempMinC as number, tempMaxC: vals.tempMaxC as number });
       msgApi.success(t('savedSuccess')); setOpen(false); setEditing(null); form.resetFields(); onReload();
     } catch (e) { msgApi.error((e as Error).message); }
   };
@@ -85,9 +85,10 @@ function ProductsTab({ shipmentId, products, onReload }: { shipmentId: string; p
         { title: t('productName'), dataIndex: 'nameAr', key: 'nameAr', render: (v: string) => <Text strong>{v}</Text> },
         { title: t('productCode'), dataIndex: 'productCode', key: 'productCode' },
         { title: t('manufacturer'), dataIndex: 'manufacturer', key: 'manufacturer', ellipsis: true },
+        { title: 'الاسم العلمي', dataIndex: 'scientificName', key: 'scientificName', ellipsis: true, render: (v: string) => v ? <Text italic>{v}</Text> : <Text type="secondary">—</Text> },
         { title: t('tempLimits'), key: 'temp', render: (_: unknown, r: Record<string, unknown>) => r.tempMinC != null || r.tempMaxC != null ? `${r.tempMinC ?? '—'} → ${r.tempMaxC ?? '—'} °C` : '—' },
         { title: t('actions'), key: 'a', render: (_: unknown, r: Record<string, unknown>) => (
-          <Space><Button size="small" onClick={() => { setEditing(r as unknown as Product); form.setFieldsValue({ nameAr: r.nameAr, nameEn: r.nameEn, productCode: r.productCode, manufacturer: r.manufacturer, tempMinC: r.tempMinC, tempMaxC: r.tempMaxC }); setOpen(true); }}>{t('edit')}</Button>
+          <Space><Button size="small" onClick={() => { setEditing(r as unknown as Product); form.setFieldsValue({ nameAr: r.nameAr, nameEn: r.nameEn, scientificName: r.scientificName, productCode: r.productCode, manufacturer: r.manufacturer, tempMinC: r.tempMinC, tempMaxC: r.tempMaxC }); setOpen(true); }}>{t('edit')}</Button>
             <Popconfirm title={t('confirmDelete')} description="سيتم منع الحذف إذا كان هناك تشغيلات مرتبطة" onConfirm={async () => { try { await deleteProduct(r.id as string); msgApi.success(t('deletedSuccess')); onReload(); } catch (e) { msgApi.error((e as Error).message); } }}><Button size="small" danger icon={<DeleteOutlined />} /></Popconfirm></Space>
         )},
       ]} />
@@ -95,6 +96,7 @@ function ProductsTab({ shipmentId, products, onReload }: { shipmentId: string; p
         <Form form={form} layout="vertical" onFinish={handle}>
           <Form.Item name="nameAr" label={t('productName')} rules={[{ required: true }]}><Input /></Form.Item>
           <Form.Item name="nameEn" label={t('productName') + ' (EN)'}><Input /></Form.Item>
+          <Form.Item name="scientificName" label="الاسم العلمي / Scientific Name"><Input placeholder="Amoxicillin" /></Form.Item>
           <Form.Item name="productCode" label={t('productCode')}><Input /></Form.Item>
           <Form.Item name="manufacturer" label={t('manufacturer')}><Input /></Form.Item>
           <Form.Item name="tempMinC" label="الحد الأدنى °C"><InputNumber style={{ width: '100%' }} /></Form.Item>

@@ -63,6 +63,8 @@ export interface Product extends BaseEntity {
   nameAr: string;
   nameEn?: string;
   manufacturer?: string;
+  /** Scientific name (generic/INN) for regulatory identification */
+  scientificName?: string;
   /** Product-specific temp limits — no global threshold */
   tempMinC?: number;
   tempMaxC?: number;

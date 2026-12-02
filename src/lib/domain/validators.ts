@@ -34,6 +34,7 @@ export const productSchema = z.object({
   nameAr: z.string().min(2).max(120),
   nameEn: z.string().max(120).optional(),
   manufacturer: z.string().max(120).optional(),
+  scientificName: z.string().max(200).optional(),
   tempMinC: z.number().min(-30).max(40).optional(),
   tempMaxC: z.number().min(-30).max(40).optional(),
   tempUnit: z.enum(['C']).optional(),
